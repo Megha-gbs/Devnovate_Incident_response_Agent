@@ -4,28 +4,16 @@ import logging
 from typing import Any, Dict, List, Optional, Union
 from dataclasses import dataclass, field
 
-try:
-    from app.hindsight.client import get_hindsight_client, BANK_ID
-    from app.hindsight.formatter import format_memory_context, format_recalled_memories
-    from app.hindsight.exceptions import (
-        HindsightError,
-        HindsightConfigurationError,
-        HindsightConnectionError,
-        HindsightTimeoutError,
-        HindsightAuthenticationError,
-    )
-    from app.hindsight.local_store import local_memory_bank
-except ImportError:
-    from hindsight.client import get_hindsight_client, BANK_ID
-    from hindsight.formatter import format_memory_context, format_recalled_memories
-    from hindsight.exceptions import (
-        HindsightError,
-        HindsightConfigurationError,
-        HindsightConnectionError,
-        HindsightTimeoutError,
-        HindsightAuthenticationError,
-    )
-    from hindsight.local_store import local_memory_bank
+from .client import get_hindsight_client, BANK_ID
+from .formatter import format_memory_context, format_recalled_memories
+from .exceptions import (
+    HindsightError,
+    HindsightConfigurationError,
+    HindsightConnectionError,
+    HindsightTimeoutError,
+    HindsightAuthenticationError,
+)
+from .local_store import local_memory_bank
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +43,7 @@ class RecallResponseWrapper:
     memory_count: int = 0
     memory_error: Optional[str] = None
     query: str = ""
+    degraded: bool = False
 
     def __iter__(self):
         """Allows direct iteration over retrieved memory items for backward compatibility."""
@@ -159,6 +148,26 @@ def recall_memories(
 
     clean_query = query.strip()
 
+    def local_fallback(error: Exception) -> RecallResponseWrapper:
+        local_results = local_memory_bank.search(clean_query, limit=limit)
+        parsed = [
+            RecallMemoryItem(
+                id=item["id"],
+                text=item["text"],
+                score=item["similarityScore"],
+                metadata=item.get("metadata", {}),
+            )
+            for item in local_results
+        ]
+        return RecallResponseWrapper(
+            memories=parsed,
+            memory_available=bool(parsed),
+            memory_count=len(parsed),
+            memory_error=f"{type(error).__name__}: {error}",
+            query=clean_query,
+            degraded=True,
+        )
+
     try:
         client = get_hindsight_client()
         response = client.recall(
@@ -212,45 +221,11 @@ def recall_memories(
         )
 
     except ValueError as ve:
-        # HINDSIGHT_API_KEY is not configured in environment:
-        # Query local historical memory bank!
-        logger.info(f"Hindsight client unconfigured ({ve}); querying local historical incident memory bank.")
-        local_results = local_memory_bank.search(clean_query, limit=limit)
-        if local_results:
-            parsed = [
-                RecallMemoryItem(
-                    id=item["id"],
-                    text=item["text"],
-                    score=item["similarityScore"],
-                    metadata=item.get("metadata", {})
-                )
-                for item in local_results
-            ]
-            return RecallResponseWrapper(
-                memories=parsed,
-                memory_available=True,
-                memory_count=len(parsed),
-                memory_error=None,
-                query=clean_query
-            )
-
-        return RecallResponseWrapper(
-            memories=[],
-            memory_available=False,
-            memory_count=0,
-            memory_error=f"ConfigurationError: {str(ve)}",
-            query=clean_query
-        )
+        logger.info("Hindsight Cloud is not configured; using local historical memory: %s", ve)
+        return local_fallback(ve)
     except Exception as e:
-        logger.warning(f"Hindsight recall failed: {e}")
-        return RecallResponseWrapper(
-            memories=[],
-            memory_available=False,
-            memory_count=0,
-            memory_error=f"{type(e).__name__}: {str(e)}",
-            query=clean_query
-        )
-
+        logger.warning("Hindsight recall failed; using local historical memory: %s", e)
+        return local_fallback(e)
 
 def retain_postmortem(
     incident: Union[Dict[str, Any], Any],
@@ -352,22 +327,34 @@ def retain_postmortem(
             tags=tags,
             metadata={"incident_id": str(inc_id), "service": str(service)}
         )
+        # Safely serialize the result — it may be a Pydantic/dataclass object
+        try:
+            import json as _json
+            _json.dumps(result)
+            safe_result = result
+        except (TypeError, ValueError):
+            safe_result = str(result)
         return {
             "success": True,
+            "local_success": True,
+            "cloud_success": True,
+            "degraded": False,
             "incident_id": inc_id,
             "service": service,
             "message": f"Post-mortem for {inc_id} successfully retained in Hindsight bank.",
-            "raw_result": result
+            "raw_result": safe_result
         }
     except Exception as e:
         logger.warning(f"Failed to retain post-mortem for {inc_id} in Hindsight Cloud: {e}")
-        # If client not configured, local retention succeeded
         return {
-            "success": True,
+            "success": True,  # local_success is still true
+            "local_success": True,
+            "cloud_success": False,
+            "degraded": True,
             "incident_id": inc_id,
             "service": service,
-            "message": f"Post-mortem for {inc_id} retained in organizational memory bank.",
-            "note": str(e),
+            "message": f"Post-mortem for {inc_id} retained locally (Hindsight Cloud unavailable).",
+            "error": f"{type(e).__name__}: {str(e)[:200]}",
         }
 
 
