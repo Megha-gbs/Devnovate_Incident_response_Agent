@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getStandaloneIncidents, proxyBackendRequest } from '@/lib/server/backendProxy';
 import type { Knowledge_Entry } from '@/types';
 
 export async function POST(
@@ -7,14 +8,25 @@ export async function POST(
 ) {
   try {
     const { incidentId } = params;
-    const body = await request.json();
+    const rawBody = await request.text();
+    const proxied = await proxyBackendRequest(`/incidents/${incidentId}/retain`, {
+      method: 'POST',
+      body: rawBody,
+    });
+    if (proxied) return proxied;
 
+    const body = JSON.parse(rawBody);
     const knowledgeEntry: Knowledge_Entry = {
       incidentId,
       insight: body.insight,
       tags: body.tags || [],
       retainedAt: new Date().toISOString(),
     };
+
+    const found = getStandaloneIncidents().find((i) => i.id === incidentId);
+    if (found) {
+      found.knowledgeEntry = knowledgeEntry;
+    }
 
     return NextResponse.json(knowledgeEntry);
   } catch {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { mockIncidents } from '@/lib/mock';
+import { getStandaloneIncidents, proxyBackendRequest } from '@/lib/server/backendProxy';
 import type { Incident, Resolution } from '@/types';
 
 export async function POST(
@@ -8,16 +8,32 @@ export async function POST(
 ) {
   try {
     const { incidentId } = params;
-    const body = await request.json();
+    const rawBody = await request.text();
+    const proxied = await proxyBackendRequest(`/incidents/${incidentId}/resolve`, {
+      method: 'POST',
+      body: rawBody,
+    });
+    if (proxied) return proxied;
 
+    const body = JSON.parse(rawBody);
     const resolution: Resolution = {
       incidentId,
       summary: body.summary,
-      resolvedBy: body.resolvedBy || 'on-call-sre',
+      resolvedBy: body.resolvedBy || body.resolved_by || 'on-call-sre',
       resolvedAt: new Date().toISOString(),
+      rootCause: body.rootCause || body.root_cause,
+      resolution: body.resolution || body.remediation,
     };
 
-    const incident = mockIncidents.find((i) => i.id === incidentId) || {
+    const incidents = getStandaloneIncidents();
+    const existing = incidents.find((i) => i.id === incidentId);
+    if (existing) {
+      existing.status = 'resolved';
+      existing.resolution = resolution;
+      return NextResponse.json(existing);
+    }
+
+    const resolvedIncident: Incident = {
       id: incidentId,
       title: 'Active Incident',
       service: 'Core Platform',
@@ -25,11 +41,6 @@ export async function POST(
       symptoms: 'Reported symptoms',
       logs: 'Reported logs',
       timestamp: new Date().toISOString(),
-      status: 'active' as const,
-    };
-
-    const resolvedIncident: Incident = {
-      ...incident,
       status: 'resolved',
       resolution,
     };

@@ -1,18 +1,24 @@
 import { NextResponse } from 'next/server';
-import { mockIncidents } from '@/lib/mock';
+import { getStandaloneIncidents, proxyBackendRequest } from '@/lib/server/backendProxy';
 import type { Incident, CreateIncidentPayload } from '@/types';
 
-// In-memory incidents store for the session when running via Next.js API
-const inMemoryIncidents: Incident[] = [...mockIncidents];
-
 export async function GET() {
-  return NextResponse.json(inMemoryIncidents);
+  const proxied = await proxyBackendRequest('/incidents');
+  if (proxied) return proxied;
+
+  return NextResponse.json(getStandaloneIncidents());
 }
 
 export async function POST(request: Request) {
   try {
-    const payload: CreateIncidentPayload = await request.json();
+    const rawBody = await request.text();
+    const proxied = await proxyBackendRequest('/incidents', {
+      method: 'POST',
+      body: rawBody,
+    });
+    if (proxied) return proxied;
 
+    const payload: CreateIncidentPayload = JSON.parse(rawBody);
     if (!payload.title || !payload.service || !payload.severity) {
       return NextResponse.json(
         { detail: 'Missing required incident fields: title, service, and severity are required.' },
@@ -20,7 +26,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const nextNumber = inMemoryIncidents.length + 25;
+    const incidents = getStandaloneIncidents();
+    const nextNumber = incidents.length + 25;
     const newIncident: Incident = {
       id: `INC-0${nextNumber}`,
       title: payload.title,
@@ -32,7 +39,7 @@ export async function POST(request: Request) {
       status: 'active',
     };
 
-    inMemoryIncidents.unshift(newIncident);
+    incidents.unshift(newIncident);
 
     return NextResponse.json(newIncident, { status: 201 });
   } catch {

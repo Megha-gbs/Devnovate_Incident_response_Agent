@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getStandaloneIncidents, proxyBackendRequest } from '@/lib/server/backendProxy';
 import type { Post_Mortem } from '@/types';
 
 export async function POST(
@@ -7,8 +8,14 @@ export async function POST(
 ) {
   try {
     const { incidentId } = params;
-    const body = await request.json();
+    const rawBody = await request.text();
+    const proxied = await proxyBackendRequest(`/incidents/${incidentId}/postmortem`, {
+      method: 'POST',
+      body: rawBody,
+    });
+    if (proxied) return proxied;
 
+    const body = JSON.parse(rawBody);
     const postMortem: Post_Mortem = {
       incidentId,
       rootCause: body.rootCause,
@@ -17,6 +24,11 @@ export async function POST(
       actionItems: body.actionItems || [],
       authoredAt: new Date().toISOString(),
     };
+
+    const found = getStandaloneIncidents().find((i) => i.id === incidentId);
+    if (found) {
+      found.postMortem = postMortem;
+    }
 
     return NextResponse.json(postMortem);
   } catch {
