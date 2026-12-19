@@ -14,7 +14,9 @@ export interface Investigation {
 
 export interface Hypothesis {
   id: string;
+  title?: string;
   description: string;
+  citations?: string[];
   confidence: number; // 0.0 – 1.0
   supporting_evidence: string[];
 }

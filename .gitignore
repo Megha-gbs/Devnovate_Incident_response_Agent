@@ -4,10 +4,13 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.db
-*.sqlite
-*.sqlite3
-*.db-shm
 *.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+venv/
 
 # Node / Frontend
 node_modules/

@@ -47,3 +47,52 @@ export const mockIncidents: Incident[] = [
 [2024-01-15T13:45:00Z] INFO  redis-primary: maxmemory increased to 12GB - cache stabilizing`,
   },
 ];
+
+const storageKey = 'opsmind:demo-incidents:v1';
+let storageLoaded = false;
+
+function isStoredIncident(value: unknown): value is Incident {
+  if (!value || typeof value !== 'object') return false;
+  const incident = value as Partial<Incident>;
+  return typeof incident.id === 'string'
+    && typeof incident.title === 'string'
+    && typeof incident.service === 'string'
+    && ['P1', 'P2', 'P3', 'P4'].includes(incident.severity ?? '')
+    && (incident.status === 'active' || incident.status === 'resolved')
+    && typeof incident.symptoms === 'string'
+    && typeof incident.logs === 'string'
+    && typeof incident.timestamp === 'string';
+}
+
+export function getMockIncidents(): Incident[] {
+  if (typeof window === 'undefined' || storageLoaded) return mockIncidents;
+  storageLoaded = true;
+
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (!saved) return mockIncidents;
+    const parsed: unknown = JSON.parse(saved);
+    if (Array.isArray(parsed) && parsed.every(isStoredIncident)) {
+      mockIncidents.splice(0, mockIncidents.length, ...parsed);
+    } else {
+      window.localStorage.removeItem(storageKey);
+    }
+  } catch {
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {
+      // Browser storage may be unavailable; keep the in-memory demo fixtures.
+    }
+  }
+
+  return mockIncidents;
+}
+
+export function persistMockIncidents(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(mockIncidents));
+  } catch {
+    throw new Error('Demo data could not be saved in this browser.');
+  }
+}

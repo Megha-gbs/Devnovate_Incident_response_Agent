@@ -14,6 +14,7 @@ from app.core.exceptions import GroqParseError, GroqUnavailableError
 from app.core.security import ALLOWED_REMEDIATIONS, assert_action_allowed, risk_for_action
 from app.models.incident import Incident
 from app.schemas.analysis import AgentAnalysis
+from app.schemas.common import IncidentStatus
 from app.services.groq_service import groq_service
 from app.services.incident_service import incident_service
 
@@ -22,7 +23,10 @@ logger = logging.getLogger(__name__)
 
 class Analyzer:
     def analyze(self, db: Session, incident: Incident, context: dict[str, Any]) -> AgentAnalysis:
-        incident_service.transition(db, incident, "ANALYZING", actor="analyzer", commit=False)
+        if incident.status != IncidentStatus.RESOLVED.value:
+            incident_service.transition(
+                db, incident, IncidentStatus.ANALYZING.value, actor="analyzer", commit=False
+            )
 
         groq_used = False
         fallback_used = False

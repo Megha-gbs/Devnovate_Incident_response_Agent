@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getIncident } from '@/lib/api/incidents';
 import { isMockMode } from '@/lib/api/client';
-import { mockIncidents, mockInvestigation } from '@/lib/mock';
+import { mockInvestigation } from '@/lib/mock';
+import { getMockIncidents } from '@/lib/mock/incidents';
 import type { Incident } from '@/types';
 import { ApiError } from '@/types';
 
@@ -55,11 +56,11 @@ export function useIncident(id: string): UseIncidentResult {
       // Explicit mock mode
       if (mockActive) {
         if (!cancelled) {
-          const found = mockIncidents.find((i) => i.id === id) ?? null;
+          const found = getMockIncidents().find((i) => i.id === id) ?? null;
+          const investigation = found?.investigation
+            ?? (found?.id === mockInvestigation.incidentId ? mockInvestigation : undefined);
           const withInvestigation = found
-            ? found.id === mockInvestigation.incidentId
-              ? { ...found, investigation: mockInvestigation }
-              : found
+            ? { ...found, investigation, hasInvestigation: Boolean(investigation || found.hasInvestigation) }
             : null;
           setIncident(withInvestigation);
           setLoading(false);

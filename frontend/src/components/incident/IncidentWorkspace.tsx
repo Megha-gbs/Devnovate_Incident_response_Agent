@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+
 import { useIncident } from '@/hooks/useIncident';
 import { useInvestigation } from '@/hooks/useInvestigation';
 import IncidentHeader from './IncidentHeader';
@@ -47,7 +47,7 @@ export default function IncidentWorkspace({ incidentId }: IncidentWorkspaceProps
   if (!incident) {
     return (
       <ErrorState
-        message="Incident not found in organizational database."
+        message="This incident could not be found."
         onRetry={retry}
         fullPage
       />
@@ -82,7 +82,6 @@ export default function IncidentWorkspace({ incidentId }: IncidentWorkspaceProps
         error={investigationError}
         onAnalyze={analyze}
         onUpdateStep={updateStepStatus}
-        onIncidentUpdate={setIncident}
       />
 
       {/* 4. Resolution & Post-Mortem & Knowledge Retention Loop */}

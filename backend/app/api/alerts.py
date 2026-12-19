@@ -23,7 +23,7 @@ def ingest_alert(payload: AlertIngest, db: Session = Depends(get_db)) -> APIResp
         db,
         IncidentCreate(
             title=payload.title,
-            description=payload.message or payload.symptoms or payload.title,
+            description=payload.message,
             source=payload.source,
             severity=severity,
             priority="P1" if severity in {Severity.CRITICAL, Severity.HIGH} else "P2",

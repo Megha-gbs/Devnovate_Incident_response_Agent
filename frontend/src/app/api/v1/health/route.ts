@@ -1,14 +1,21 @@
 import { NextResponse } from 'next/server';
 import { proxyBackendRequest } from '@/lib/server/backendProxy';
 
-export async function GET() {
-  const proxied = await proxyBackendRequest('/health');
+export async function GET(request: Request) {
+  const proxied = await proxyBackendRequest('/health', {
+    search: new URL(request.url).search,
+    authorization: request.headers.get('authorization'),
+  });
   if (proxied) return proxied;
 
-  return NextResponse.json({
-    status: 'healthy',
-    service: 'opsmind-incident-intelligence',
-    version: '1.2.0',
-    timestamp: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    {
+      success: false,
+      status: 'unavailable',
+      backend_configured: false,
+      error: 'Backend API is not configured.',
+      timestamp: new Date().toISOString(),
+    },
+    { status: 503 },
+  );
 }

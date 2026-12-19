@@ -52,7 +52,7 @@ def test_approve_execute_resolve_flow(client: TestClient) -> None:
     assert report.json()["data"]["incident_id"] == incident_id
 
 
-def test_reject_returns_to_investigating(client: TestClient) -> None:
+def test_reject_returns_to_investigating_and_cannot_be_reapproved(client: TestClient) -> None:
     data = _start_demo(client)
     incident_id = data["incident_id"]
     action_id = data["recommended_actions"][0]["id"]
@@ -62,6 +62,12 @@ def test_reject_returns_to_investigating(client: TestClient) -> None:
     )
     assert rejected.status_code == 200
     assert rejected.json()["data"]["status"] == "INVESTIGATING"
+
+    approved = client.post(
+        f"/api/incidents/{incident_id}/actions/{action_id}/approve",
+        json={"approved_by": "sre-demo"},
+    )
+    assert approved.status_code == 409
 
 
 def test_failed_execution_marks_failed(client: TestClient) -> None:

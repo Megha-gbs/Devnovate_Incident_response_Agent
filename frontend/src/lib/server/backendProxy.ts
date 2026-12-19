@@ -20,29 +20,45 @@ export function getStandaloneIncidents(): Incident[] {
 export function getBackendApiBaseUrl(): string | null {
   const raw = process.env.BACKEND_API_URL?.trim();
   if (!raw) return null;
-  const trimmed = raw.replace(/\/+$/, '');
-  if (trimmed.endsWith('/api/v1')) return trimmed;
-  if (trimmed.endsWith('/api')) return `${trimmed}/v1`;
-  return `${trimmed}/api/v1`;
+  const backendRoot = raw
+    .replace(/\/+$/, '')
+    .replace(/\/api(?:\/v1)?$/i, '');
+  return `${backendRoot}/api`;
 }
 
 export async function proxyBackendRequest(
   path: string,
-  options?: { method?: string; body?: string },
+  options?: { method?: string; body?: string; search?: string; authorization?: string | null },
 ): Promise<NextResponse | null> {
   const baseUrl = getBackendApiBaseUrl();
-  if (!baseUrl) return null;
+  if (!baseUrl) {
+    if (process.env.NEXT_PUBLIC_USE_MOCK_API === 'true') {
+      return null;
+    }
+    return NextResponse.json(
+      { success: false, data: null, error: 'Backend API is not configured on this deployment.' },
+      { status: 503 },
+    );
+  }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const targetUrl = `${baseUrl}${normalizedPath}`;
+  const targetUrl = `${baseUrl}${normalizedPath}${options?.search ?? ''}`;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+  const operatorKey = process.env.OPERATOR_API_KEY?.trim();
+  if (operatorKey) {
+    headers.Authorization = `Bearer ${operatorKey}`;
+  } else if (options?.authorization) {
+    headers.Authorization = options.authorization;
+  }
 
   try {
     const res = await fetch(targetUrl, {
       method: options?.method ?? 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers,
       body: options?.body,
       cache: 'no-store',
     });
@@ -61,7 +77,7 @@ export async function proxyBackendRequest(
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Backend connection failed';
     return NextResponse.json(
-      { detail: `Failed to reach configured BACKEND_API_URL (${baseUrl}): ${message}` },
+      { success: false, data: null, detail: `Failed to reach configured BACKEND_API_URL (${baseUrl}): ${message}` },
       { status: 502 },
     );
   }

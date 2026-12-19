@@ -28,36 +28,6 @@ from app.utils.ids import new_action_id, new_event_id, new_incident_id, utc_now
 logger = logging.getLogger(__name__)
 
 
-def _safe_json(obj: Any) -> Any:
-    """
-    Recursively converts an object to a JSON-serializable structure.
-    Handles Pydantic models, dataclasses, objects with __dict__, lists, and dicts.
-    Strips any value that cannot be serialized rather than crashing.
-    """
-    if obj is None or isinstance(obj, (bool, int, float, str)):
-        return obj
-    if isinstance(obj, dict):
-        return {k: _safe_json(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_safe_json(v) for v in obj]
-    # Pydantic v2
-    if hasattr(obj, "model_dump"):
-        return _safe_json(obj.model_dump())
-    # Pydantic v1 / dataclasses
-    if hasattr(obj, "__dataclass_fields__"):
-        import dataclasses
-        return _safe_json(dataclasses.asdict(obj))
-    # Generic objects with __dict__
-    if hasattr(obj, "__dict__"):
-        return _safe_json(obj.__dict__)
-    # Last resort: try str
-    try:
-        json.dumps(obj)
-        return obj
-    except (TypeError, ValueError):
-        return str(obj)
-
-
 def _iso(value: Optional[datetime]) -> str:
     return value.isoformat() if value else ""
 
@@ -129,47 +99,9 @@ def incident_to_out(incident: Incident, include_timeline: bool = True) -> Incide
             "resolved_at": _iso(incident.resolved_at or incident.updated_at),
         }
 
-    # Normalize investigation_data to guard against missing/null arrays
-    # that the frontend spreads without null-checks (e.g. ...supporting_evidence)
-    investigation_data = incident.investigation_data
-    if isinstance(investigation_data, dict):
-        raw_hyps = investigation_data.get("hypotheses") or []
-        normalized_hyps = []
-        for h in raw_hyps:
-            if isinstance(h, dict):
-                h = dict(h)  # copy to avoid mutating cached data
-                h.setdefault("supporting_evidence", [])
-                h.setdefault("citations", [])
-                h.setdefault("title", h.get("description", "Hypothesis"))
-                if not isinstance(h["supporting_evidence"], list):
-                    h["supporting_evidence"] = list(h["supporting_evidence"]) if h["supporting_evidence"] else []
-                if not isinstance(h["citations"], list):
-                    h["citations"] = list(h["citations"]) if h["citations"] else []
-                normalized_hyps.append(h)
-        raw_steps = investigation_data.get("steps") or []
-        normalized_steps = []
-        for s in raw_steps:
-            if isinstance(s, dict):
-                s = dict(s)
-                s.setdefault("citations", [])
-                if not isinstance(s["citations"], list):
-                    s["citations"] = []
-                normalized_steps.append(s)
-        raw_memory = investigation_data.get("memory") or []
-        normalized_memory = []
-        for m in raw_memory:
-            if isinstance(m, dict):
-                m = dict(m)
-                m.setdefault("citations", [])
-                m.setdefault("tags", [])
-                normalized_memory.append(m)
-        investigation_data = {
-            **investigation_data,
-            "hypotheses": normalized_hyps,
-            "steps": normalized_steps,
-            "memory": normalized_memory,
-            "timeline": investigation_data.get("timeline") or [],
-        }
+    investigation_out = incident.investigation_data
+    if isinstance(investigation_out, dict) and "timeline" not in investigation_out:
+        investigation_out = {**investigation_out, "timeline": timeline or []}
 
     return IncidentOut(
         id=incident.id,
@@ -199,7 +131,7 @@ def incident_to_out(incident: Incident, include_timeline: bool = True) -> Incide
         verification_result=incident.verification_result,
         timeline=timeline,
         agent_analysis=incident.agent_analysis,
-        investigation=investigation_data,
+        investigation=investigation_out,
         resolution=resolution_data,
         postMortem=incident.postmortem_data,
         knowledgeEntry=incident.knowledge_entry,
@@ -370,7 +302,6 @@ class IncidentService:
         result: str | None = None,
         extra: dict[str, Any] | None = None,
     ) -> TimelineEvent:
-        safe_extra = _safe_json(extra) if extra is not None else None
         row = TimelineEvent(
             id=new_event_id(),
             incident_id=incident.id,
@@ -378,14 +309,14 @@ class IncidentService:
             event=event,
             action=action,
             result=result,
-            extra=safe_extra,
+            extra=extra,
         )
         db.add(row)
         incident.updated_at = utc_now()
         self._emit(
             incident,
             event,
-            {"action": action, "result": result, "metadata": safe_extra, "actor": actor},
+            {"action": action, "result": result, "metadata": extra, "actor": actor},
         )
         return row
 
@@ -552,10 +483,6 @@ class IncidentService:
                 },
                 bank_id=get_settings().hindsight_bank_id,
             )
-            # Strip non-serializable raw_result before writing to timeline DB
-            retention_summary = {
-                k: v for k, v in retention_result.items() if k != "raw_result"
-            }
             self.add_timeline(
                 db,
                 incident,
@@ -568,7 +495,7 @@ class IncidentService:
                 result=retention_result.get("message", "Retention status unavailable"),
                 extra={
                     "bank_id": get_settings().hindsight_bank_id,
-                    "retention": retention_summary,
+                    "retention": retention_result,
                 },
             )
         except Exception as e:
@@ -655,7 +582,6 @@ class IncidentService:
             logger.warning("Hindsight retention call note: %s", e)
 
         retention_succeeded = bool(retention_result and retention_result.get("success"))
-        retention_safe = _safe_json(retention_result) if retention_result else None
         self.add_timeline(
             db,
             incident,
@@ -670,10 +596,10 @@ class IncidentService:
                 if retention_result
                 else "Retention failed before a storage result was returned"
             ),
-            extra={**knowledge_data, "memory_retention": retention_safe},
+            extra={**knowledge_data, "memory_retention": retention_result},
         )
         db.commit()
-        return {**knowledge_data, "memory_retention": retention_safe}
+        return {**knowledge_data, "memory_retention": retention_result}
 
     def _emit(self, incident: Incident, event: str, extra: dict | None = None) -> None:
         event_bus.publish_sync(

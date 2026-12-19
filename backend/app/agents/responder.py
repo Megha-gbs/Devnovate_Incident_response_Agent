@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models.incident import Incident
 from app.schemas.analysis import AgentAnalysis
+from app.schemas.common import IncidentStatus
 from app.services.incident_service import incident_service
 from app.services.notification_service import notification_service
 
@@ -31,9 +32,14 @@ class Responder:
                 incident.id, action.action_type, action.target
             )
 
-        incident_service.transition(
-            db, incident, "AWAITING_APPROVAL", actor="responder", commit=False
-        )
+        if incident.status != IncidentStatus.RESOLVED.value:
+            incident_service.transition(
+                db,
+                incident,
+                IncidentStatus.AWAITING_APPROVAL.value,
+                actor="responder",
+                commit=False,
+            )
         db.commit()
 
 

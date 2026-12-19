@@ -45,7 +45,7 @@ def list_incidents(
             id=row.id,
             title=row.title,
             severity="P1" if (row.severity == "CRITICAL" or row.priority == "P1") else ("P2" if row.severity == "HIGH" else ("P3" if row.severity == "MEDIUM" else ("P4" if row.severity == "LOW" else row.severity))),
-            status="resolved" if row.status == "RESOLVED" else "active",
+            status=row.status,
             affected_service=row.affected_service,
             service=row.affected_service,
             created_at=row.created_at.isoformat() if row.created_at else "",
@@ -54,6 +54,8 @@ def list_incidents(
             category=row.category,
             priority="P1" if (row.severity == "CRITICAL" or row.priority == "P1") else (row.priority or "P2"),
             symptoms=row.symptoms or row.description or "",
+            has_investigation=bool(row.investigation_data),
+            investigation_summary=(row.investigation_data or {}).get("summary"),
         )
         for row in rows
     ]

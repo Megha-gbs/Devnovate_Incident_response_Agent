@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getIncidents } from '@/lib/api/incidents';
 import { isMockMode } from '@/lib/api/client';
-import { mockIncidents } from '@/lib/mock';
+import { getMockIncidents } from '@/lib/mock/incidents';
 import type { Incident } from '@/types';
 import { ApiError } from '@/types';
 
@@ -68,7 +68,7 @@ export function useIncidents(): UseIncidentsResult {
       // Explicit mock mode — isolated mock fixtures
       if (mockActive) {
         if (!cancelled) {
-          setIncidents(mockIncidents);
+          setIncidents(getMockIncidents());
           setLoading(false);
         }
         return;

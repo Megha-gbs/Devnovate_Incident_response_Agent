@@ -2,8 +2,11 @@ import { NextResponse } from 'next/server';
 import { getStandaloneIncidents, proxyBackendRequest } from '@/lib/server/backendProxy';
 import type { Incident, CreateIncidentPayload } from '@/types';
 
-export async function GET() {
-  const proxied = await proxyBackendRequest('/incidents');
+export async function GET(request: Request) {
+  const proxied = await proxyBackendRequest('/incidents', {
+    search: new URL(request.url).search,
+    authorization: request.headers.get('authorization'),
+  });
   if (proxied) return proxied;
 
   return NextResponse.json(getStandaloneIncidents());
@@ -15,6 +18,8 @@ export async function POST(request: Request) {
     const proxied = await proxyBackendRequest('/incidents', {
       method: 'POST',
       body: rawBody,
+      search: new URL(request.url).search,
+      authorization: request.headers.get('authorization'),
     });
     if (proxied) return proxied;
 

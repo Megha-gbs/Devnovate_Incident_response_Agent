@@ -1,6 +1,6 @@
 """Incident request/response schemas. Canonical contracts for both Frontend and Backend."""
 
-from typing import Any, List, Optional, Union
+from typing import Any, List, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.common import IncidentStatus, Severity
@@ -177,6 +177,8 @@ class IncidentListItem(BaseModel):
     category: str = "unknown"
     priority: str = "P2"
     symptoms: str = ""
+    has_investigation: bool = False
+    investigation_summary: Optional[str] = None
 
 
 class ResolveRequest(BaseModel):
@@ -218,7 +220,7 @@ class UpdateStepRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     stepId: str = ""
     step_id: Optional[str] = None
-    status: str  # pending | in_progress | done | skipped
+    status: Literal["pending", "in_progress", "done", "skipped"]
     notes: Optional[str] = None
 
     @model_validator(mode="before")

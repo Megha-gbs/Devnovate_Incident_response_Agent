@@ -2,7 +2,6 @@ import os
 import logging
 from typing import Union, Dict, Any, Optional
 from dotenv import load_dotenv
-from groq import Groq
 
 from agent.models import Incident, ResolvedIncident, IncidentAnalysis
 from agent.query_builder import build_recall_query
@@ -29,13 +28,14 @@ class IncidentAgent:
         self.groq_api_key = groq_api_key or os.environ.get("GROQ_API_KEY")
         self.model = model
         self.bank_id = bank_id
-        self._groq_client: Optional[Groq] = None
+        self._groq_client: Any = None
 
-    def _get_groq_client(self) -> Optional[Groq]:
+    def _get_groq_client(self) -> Any:
         if self._groq_client is not None:
             return self._groq_client
         if self.groq_api_key:
             try:
+                from groq import Groq
                 self._groq_client = Groq(api_key=self.groq_api_key)
             except Exception as e:
                 logger.warning(f"Could not initialize Groq client: {e}")

@@ -227,6 +227,7 @@ def recall_memories(
         logger.warning("Hindsight recall failed; using local historical memory: %s", e)
         return local_fallback(e)
 
+
 def retain_postmortem(
     incident: Union[Dict[str, Any], Any],
     postmortem: Optional[Union[Dict[str, Any], Any, str]] = None,
@@ -327,13 +328,6 @@ def retain_postmortem(
             tags=tags,
             metadata={"incident_id": str(inc_id), "service": str(service)}
         )
-        # Safely serialize the result — it may be a Pydantic/dataclass object
-        try:
-            import json as _json
-            _json.dumps(result)
-            safe_result = result
-        except (TypeError, ValueError):
-            safe_result = str(result)
         return {
             "success": True,
             "local_success": True,
@@ -342,19 +336,19 @@ def retain_postmortem(
             "incident_id": inc_id,
             "service": service,
             "message": f"Post-mortem for {inc_id} successfully retained in Hindsight bank.",
-            "raw_result": safe_result
+            "raw_result": result
         }
     except Exception as e:
         logger.warning(f"Failed to retain post-mortem for {inc_id} in Hindsight Cloud: {e}")
         return {
-            "success": True,  # local_success is still true
+            "success": False,
             "local_success": True,
             "cloud_success": False,
             "degraded": True,
             "incident_id": inc_id,
             "service": service,
-            "message": f"Post-mortem for {inc_id} retained locally (Hindsight Cloud unavailable).",
-            "error": f"{type(e).__name__}: {str(e)[:200]}",
+            "message": f"Post-mortem for {inc_id} was stored locally but not in Hindsight Cloud.",
+            "error": f"{type(e).__name__}: {e}",
         }
 
 

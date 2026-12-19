@@ -15,8 +15,7 @@ class RejectRequest(BaseModel):
 
 class AlertIngest(BaseModel):
     title: str = Field(..., min_length=3, max_length=255)
-    message: str = Field(default="", max_length=4000)
-    symptoms: str = Field(default="", max_length=4000)
+    message: str = Field(..., min_length=3, max_length=4000)
     source: str = Field(default="alert-manager", max_length=80)
     severity: str = Field(default="HIGH", max_length=20)
     service: str = Field(default="", max_length=120)

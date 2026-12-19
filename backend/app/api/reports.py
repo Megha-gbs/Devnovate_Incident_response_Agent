@@ -14,4 +14,4 @@ router = APIRouter()
 @router.get("/incidents/{incident_id}/report", response_model=APIResponse[dict])
 def get_report(incident_id: str, db: Session = Depends(get_db)) -> APIResponse[dict]:
     incident = incident_service.get(db, incident_id)
-    return APIResponse(data=incident_agent.report(db, incident))
+    return APIResponse(data=incident_agent.report(incident))

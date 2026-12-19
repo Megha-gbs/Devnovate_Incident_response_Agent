@@ -4,6 +4,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { analyzeIncident, updateStep } from '@/lib/api/analysis';
 import { isMockMode } from '@/lib/api/client';
 import { mockInvestigation } from '@/lib/mock';
+import { getMockIncidents, persistMockIncidents } from '@/lib/mock/incidents';
+
 import type { Investigation, InvestigationStep, Timeline_Entry } from '@/types';
 import { ApiError } from '@/types';
 
@@ -29,7 +31,6 @@ export function useInvestigation(
   );
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const mock = isMockMode();
 
   // Sync investigation whenever parent finishes loading incident details
   useEffect(() => {
@@ -41,34 +42,43 @@ export function useInvestigation(
   const analyze = useCallback(async () => {
     setAnalyzing(true);
     setError(null);
+    const mock = isMockMode();
 
-    // Simulate realistic analysis delay in mock mode
     if (mock) {
-      await new Promise((r) => setTimeout(r, 1600));
-      setInvestigation({ ...mockInvestigation, incidentId });
-      setAnalyzing(false);
+      const result = { ...mockInvestigation, incidentId };
+      try {
+        const incident = getMockIncidents().find((item) => item.id === incidentId);
+        if (incident) {
+          incident.investigation = result;
+          incident.hasInvestigation = true;
+          persistMockIncidents();
+          window.dispatchEvent(new Event('opsmind:incident_updated'));
+        }
+        setInvestigation(result);
+      } catch (err) {
+        setError(new ApiError(0, err instanceof Error ? err.message : 'Unable to save demo analysis.', `/incidents/${incidentId}/analyze`));
+      } finally {
+        setAnalyzing(false);
+      }
       return;
     }
 
     try {
       const result = await analyzeIncident(incidentId);
       setInvestigation(result);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 0) {
-        // Backend unreachable — fall back to mock
-        await new Promise((r) => setTimeout(r, 1000));
-        setInvestigation({ ...mockInvestigation, incidentId });
-      } else {
-        setError(
-          err instanceof ApiError
-            ? err
-            : new ApiError(0, 'Unable to analyze this incident.', `/incidents/${incidentId}/analyze`),
-        );
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('opsmind:incident_updated'));
       }
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err
+          : new ApiError(0, 'Unable to analyze this incident.', `/incidents/${incidentId}/analyze`),
+      );
     } finally {
       setAnalyzing(false);
     }
-  }, [incidentId, mock]);
+  }, [incidentId]);
 
   const updateStepStatus = useCallback(
     async (
@@ -77,13 +87,14 @@ export function useInvestigation(
       notes?: string,
     ) => {
       if (!investigation) return;
+      const mock = isMockMode();
 
       const previousSteps = investigation.steps;
       const previousTimeline = investigation.timeline;
       const targetStep = investigation.steps.find((s) => s.id === stepId);
       const actionName = targetStep?.action ?? 'Investigation step';
       const statusLabel =
-        status === 'done' ? 'WORKED' : status === 'skipped' ? 'FAILED' : 'STARTED';
+        status === 'done' ? 'done' : status === 'skipped' ? 'skipped' : 'in progress';
 
       const newTimelineEntry: Timeline_Entry = {
         id: `tl-${Date.now()}`,
@@ -93,23 +104,36 @@ export function useInvestigation(
         detail: notes || undefined,
       };
 
-      // Optimistic update
-      setInvestigation((inv) =>
-        inv
-          ? {
-              ...inv,
-              steps: inv.steps.map((s) =>
-                s.id === stepId ? { ...s, status, notes: notes ?? s.notes } : s,
-              ),
-              timeline: [...inv.timeline, newTimelineEntry],
-            }
-          : inv,
-      );
+      const updatedInvestigation: Investigation = {
+        ...investigation,
+        steps: investigation.steps.map((step) =>
+          step.id === stepId ? { ...step, status, notes: notes ?? step.notes } : step,
+        ),
+        timeline: [...investigation.timeline, newTimelineEntry],
+      };
+      setInvestigation(updatedInvestigation);
 
-      if (mock) return; // In mock mode, optimistic update is final
+      if (mock) {
+        try {
+          const incident = getMockIncidents().find((item) => item.id === incidentId);
+          if (incident) {
+            incident.investigation = updatedInvestigation;
+            incident.hasInvestigation = true;
+            persistMockIncidents();
+            window.dispatchEvent(new Event('opsmind:incident_updated'));
+          }
+        } catch (err) {
+          setInvestigation({ ...investigation, steps: previousSteps, timeline: previousTimeline });
+          setError(new ApiError(0, err instanceof Error ? err.message : 'Unable to save demo investigation step.', `/incidents/${incidentId}/steps`));
+        }
+        return;
+      }
 
       try {
         await updateStep(incidentId, { stepId, status, notes });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('opsmind:incident_updated'));
+        }
       } catch (err) {
         // Revert on failure
         setInvestigation((inv) =>
@@ -122,7 +146,7 @@ export function useInvestigation(
         );
       }
     },
-    [incidentId, investigation, mock],
+    [incidentId, investigation],
   );
 
   return { investigation, analyzing, error, analyze, updateStepStatus, setInvestigation };

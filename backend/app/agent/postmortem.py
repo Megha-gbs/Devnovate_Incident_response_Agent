@@ -1,7 +1,7 @@
 import logging
 from typing import Union, Dict, Any
-from agent.models import ResolvedIncident
-from hindsight.memory import retain_resolved_incident as hindsight_retain_resolved
+from .models import ResolvedIncident
+from ..hindsight.memory import retain_resolved_incident as hindsight_retain_resolved
 
 logger = logging.getLogger(__name__)
 

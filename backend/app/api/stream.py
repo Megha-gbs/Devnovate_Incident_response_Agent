@@ -3,16 +3,22 @@
 import asyncio
 import json
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session
 
+from app.db.session import get_db
 from app.services.event_bus import event_bus
+from app.services.incident_service import incident_service
 
 router = APIRouter()
 
 
 @router.get("/incidents/{incident_id}/events")
-async def incident_events(incident_id: str, request: Request):
+async def incident_events(
+    incident_id: str, request: Request, db: Session = Depends(get_db)
+):
+    incident_service.get(db, incident_id)
     queue = event_bus.subscribe(incident_id)
 
     async def generator():
@@ -24,7 +30,7 @@ async def incident_events(incident_id: str, request: Request):
                 try:
                     payload = await asyncio.wait_for(queue.get(), timeout=15)
                     yield _sse(payload.get("event", "update"), payload)
-                except TimeoutError:
+                except asyncio.TimeoutError:
                     yield _sse("heartbeat", {"ok": True})
         finally:
             event_bus.unsubscribe(incident_id, queue)

@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(".env", "backend/.env"),
+        env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
+    operator_api_key: str = ""
 
     hindsight_api_key: str = ""
     hindsight_base_url: str = "https://api.hindsight.vectorize.io"
@@ -43,6 +44,10 @@ class Settings(BaseSettings):
     @property
     def groq_configured(self) -> bool:
         return bool(self.groq_api_key.strip())
+
+    @property
+    def operator_auth_required(self) -> bool:
+        return self.app_env.strip().lower() in {"prod", "production"}
 
     @property
     def hindsight_configured(self) -> bool:

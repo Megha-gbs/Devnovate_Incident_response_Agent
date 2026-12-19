@@ -9,89 +9,45 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // ── Midnight Operations base palette ──────────────────────
-        'brand-base':         '#070a12',  // deep midnight background
-        'brand-bg':           '#0a0f1d',  // primary dark background
-        'brand-surface':      '#0e1629',  // card/panel surfaces
-        'brand-surface-2':    '#141f38',  // elevated cards / inputs
-        'brand-surface-3':    '#1a294b',  // hover states / active containers
-        'brand-border':       '#1e2d4d',  // primary borders
-        'brand-border-light': '#2d4066',  // highlighted borders
-        'brand-border-subtle':'#141f36',  // subtle separators
-
-        // ── Brand Accents ──────────────────────────────────────────
-        'brand-accent':       '#4f46e5',  // electric indigo primary
-        'brand-accent-hover': '#4338ca',  // indigo hover
-        'brand-accent-muted': '#1e1b4b',  // muted indigo container
-        'brand-accent-glow':  'rgba(99, 102, 241, 0.25)',
-        'brand-cyan':         '#06b6d4',  // telemetry cyan highlight
-        'brand-cyan-muted':   '#083344',  // muted cyan background
-        'brand-cyan-glow':    'rgba(6, 182, 212, 0.25)',
-
-        // ── Severity Semantic Colors ────────────────────────────────
-        'severity-p1':        '#ef4444',  // red-500  — CRITICAL
-        'severity-p1-bg':     '#450a0a',  // red-950  — CRITICAL background
-        'severity-p1-border': '#7f1d1d',  // red-900 border
-        'severity-p2':        '#f97316',  // orange-500 — HIGH
-        'severity-p2-bg':     '#431407',  // orange-950 — HIGH background
-        'severity-p2-border': '#7c2d12',
-        'severity-p3':        '#f59e0b',  // amber-500 — MEDIUM
-        'severity-p3-bg':     '#451a03',  // amber-950 — MEDIUM background
-        'severity-p3-border': '#78350f',
-        'severity-p4':        '#38bdf8',  // sky-400 — LOW
-        'severity-p4-bg':     '#082f49',  // sky-950 — LOW background
-        'severity-p4-border': '#075985',
-
-        // ── Status Colors ───────────────────────────────────────────
-        'status-investigating':'#6366f1', // indigo-500
-        'status-investigating-bg':'#1e1b4b',
-        'status-resolved':    '#10b981',  // emerald-500
-        'status-resolved-bg': '#022c22',  // emerald-950
-        'status-failed':      '#ef4444',  // red-500
-        'status-failed-bg':   '#450a0a',
-        'status-pending':     '#64748b',  // slate-500
-        'status-pending-bg':  '#0f172a',
-
-        // ── Similarity Tier Colors ──────────────────────────────────
-        'sim-high':           '#10b981',  // emerald-500
-        'sim-high-bg':        '#022c22',
-        'sim-medium':         '#f59e0b',  // amber-500
-        'sim-medium-bg':      '#451a03',
-        'sim-low':            '#64748b',  // slate-500
-        'sim-low-bg':         '#0f172a',
+        'brand-base': '#0f0f10',
+        'brand-bg': '#141415',
+        'brand-surface': '#19191b',
+        'brand-surface-2': '#232325',
+        'brand-surface-3': '#2b2b2e',
+        'brand-border': 'rgba(237, 237, 237, 0.08)',
+        'brand-border-light': 'rgba(237, 237, 237, 0.14)',
+        'brand-border-subtle': 'rgba(237, 237, 237, 0.06)',
+        'brand-accent': '#e5a93c',
+        'brand-accent-hover': '#f0b84f',
+        'brand-accent-muted': 'rgba(229, 169, 60, 0.12)',
+        'brand-muted': '#85858b',
+        'brand-secondary': '#a1a1a6',
+        primary: '#ededed',
+        secondary: '#a1a1a6',
+        'severity-p1': '#e5484d',
+        'severity-p2': '#e07a38',
+        'severity-p3': '#d9a441',
+        'severity-p4': '#85858b',
+        'status-investigating': '#e5a93c',
+        'status-resolved': '#4cc38a',
+        'status-failed': '#e5484d',
+        'status-pending': '#85858b',
+        'sim-high': '#4cc38a',
+        'sim-medium': '#d9a441',
+        'sim-low': '#85858b',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'Menlo', 'Consolas', 'monospace'],
-      },
-      boxShadow: {
-        'brand-sm':  '0 1px 3px 0 rgba(0,0,0,0.5)',
-        'brand-md':  '0 4px 16px 0 rgba(0,0,0,0.6)',
-        'brand-lg':  '0 10px 30px -5px rgba(0,0,0,0.7)',
-        'brand-card':'0 4px 20px -2px rgba(2, 6, 23, 0.7)',
-        'brand-accent': '0 0 20px -3px rgba(79, 70, 229, 0.35)',
-        'brand-cyan':   '0 0 20px -3px rgba(6, 182, 212, 0.35)',
-        'brand-glow':   '0 0 25px -5px rgba(99, 102, 241, 0.2)',
+        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
-        'brand': '0.5rem',
-        'brand-lg': '0.75rem',
+        panel: '16px',
+        card: '12px',
+        control: '8px',
+        tag: '4px',
       },
-      animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'scan':       'scan 2s ease-in-out infinite alternate',
-        'shimmer':    'shimmer 2s infinite',
-        'spin-slow':  'spin 3s linear infinite',
-      },
-      keyframes: {
-        scan: {
-          '0%': { transform: 'translateY(-100%)' },
-          '100%': { transform: 'translateY(100%)' },
-        },
-        shimmer: {
-          '0%': { backgroundPosition: '200% 0' },
-          '100%': { backgroundPosition: '-200% 0' },
-        },
+      transitionTimingFunction: {
+        ops: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

@@ -5,55 +5,24 @@ interface StatusBadgeProps {
   size?: 'xs' | 'sm' | 'md';
 }
 
-const statusConfig: Record<
-  string,
-  { label: string; bg: string; text: string; border: string; dot: string; pulse?: boolean }
-> = {
-  investigating: {
-    label: 'Investigating',
-    bg: 'bg-indigo-950/70',
-    text: 'text-indigo-300',
-    border: 'border-indigo-700/60',
-    dot: 'bg-indigo-400',
-    pulse: true,
-  },
-  active: {
-    label: 'Active',
-    bg: 'bg-indigo-950/70',
-    text: 'text-indigo-300',
-    border: 'border-indigo-700/60',
-    dot: 'bg-indigo-400',
-    pulse: true,
-  },
-  resolved: {
-    label: 'Resolved',
-    bg: 'bg-emerald-950/70',
-    text: 'text-emerald-300',
-    border: 'border-emerald-700/60',
-    dot: 'bg-emerald-400',
-    pulse: false,
-  },
-  failed: {
-    label: 'Failed',
-    bg: 'bg-red-950/70',
-    text: 'text-red-300',
-    border: 'border-red-700/60',
-    dot: 'bg-red-400',
-    pulse: false,
-  },
-  pending: {
-    label: 'Pending',
-    bg: 'bg-slate-900/80',
-    text: 'text-slate-400',
-    border: 'border-slate-700/50',
-    dot: 'bg-slate-500',
-    pulse: false,
-  },
+const knownStatuses: Record<string, { label: string; color: string }> = {
+  new: { label: 'New', color: 'text-brand-secondary' },
+  active: { label: 'Active', color: 'text-brand-secondary' },
+  investigating: { label: 'Investigating', color: 'text-brand-accent' },
+  awaiting_approval: { label: 'Awaiting approval', color: 'text-severity-p3' },
+  remediating: { label: 'Remediating', color: 'text-brand-accent' },
+  verifying: { label: 'Verifying', color: 'text-brand-accent' },
+  resolved: { label: 'Resolved', color: 'text-status-resolved' },
+  failed: { label: 'Failed', color: 'text-severity-p1' },
+  pending: { label: 'Pending', color: 'text-brand-muted' },
 };
 
 export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
-  const conf = statusConfig[status.toLowerCase()] ?? statusConfig.active;
-
+  const statusKey = status.toLowerCase();
+  const config = knownStatuses[statusKey] ?? {
+    label: status.replaceAll('_', ' ').toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase()),
+    color: 'text-brand-secondary',
+  };
   const sizeClasses = {
     xs: 'px-2 py-0.5 text-[10px]',
     sm: 'px-2.5 py-1 text-[11px]',
@@ -61,18 +30,9 @@ export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
   }[size];
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 font-semibold rounded-full border ${conf.bg} ${conf.text} ${conf.border} ${sizeClasses}`}
-      aria-label={`Status: ${conf.label}`}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${conf.dot} ${
-          conf.pulse ? 'animate-pulse' : ''
-        }`}
-        aria-hidden="true"
-      />
-      {conf.label}
+    <span className={`inline-flex items-center gap-1.5 rounded-tag border border-brand-border bg-brand-base font-medium ${config.color} ${sizeClasses}`} aria-label={`Status: ${config.label}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusKey === 'resolved' ? 'bg-status-resolved' : statusKey === 'failed' ? 'bg-severity-p1' : statusKey === 'investigating' || statusKey === 'awaiting_approval' || statusKey === 'remediating' || statusKey === 'verifying' ? 'bg-brand-accent' : 'bg-brand-muted'}`} aria-hidden="true" />
+      {config.label}
     </span>
   );
 }
-

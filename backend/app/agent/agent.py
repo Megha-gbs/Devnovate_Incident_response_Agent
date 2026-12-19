@@ -3,16 +3,15 @@ import json
 import logging
 from typing import Union, Dict, Any, Optional
 from dotenv import load_dotenv
-from groq import Groq
 
-from agent.models import (
+from .models import (
     Incident,
     Hypothesis,
     InvestigationStep,
     IncidentAnalysisResponse,
 )
-from agent.query_builder import build_recall_query
-from hindsight.memory import recall_memories, format_recalled_memories, RecallFetchResult
+from .query_builder import build_recall_query
+from ..hindsight.memory import recall_memories, format_recalled_memories, RecallFetchResult
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -29,13 +28,14 @@ class IncidentAgent:
     def __init__(self, groq_api_key: Optional[str] = None, model: str = DEFAULT_GROQ_MODEL):
         self.api_key = groq_api_key or os.environ.get("GROQ_API_KEY")
         self.model = model
-        self._groq_client: Optional[Groq] = None
+        self._groq_client: Any = None
 
-    def get_groq_client(self) -> Groq:
+    def get_groq_client(self) -> Any:
         if self._groq_client is not None:
             return self._groq_client
         if not self.api_key:
             raise ValueError("GROQ_API_KEY is required but not set in environment or constructor.")
+        from groq import Groq
         self._groq_client = Groq(api_key=self.api_key)
         return self._groq_client
 

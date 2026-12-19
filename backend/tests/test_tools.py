@@ -4,9 +4,18 @@ from app.core.exceptions import ActionNotAllowedError
 from app.core.security import assert_action_allowed
 from app.services.simulation import simulation_store
 from app.tools.log_search import search_logs
+from app.tools.system_metrics import get_recent_metrics
 from app.tools.remediation import run_remediation
 from app.tools.service_status import get_service_status
 import pytest
+
+
+def test_custom_incident_does_not_get_default_payment_world() -> None:
+    assert search_logs("INC-CUSTOM-01", None, service="auth-service") == []
+    assert get_recent_metrics("INC-CUSTOM-01", None, "auth-service") == {}
+    assert run_remediation(
+        "INC-CUSTOM-01", None, "restart_service", "auth-service"
+    )["ok"] is False
 
 
 def test_search_logs_payment_outage() -> None:

@@ -3,8 +3,8 @@ Hindsight Service Layer
 Provides memory retention, context recall, formatting, and exception definitions for incident memory banks.
 """
 
-from hindsight.client import get_hindsight_client, close_hindsight_client, BANK_ID
-from hindsight.memory import (
+from .client import get_hindsight_client, close_hindsight_client, BANK_ID
+from .memory import (
     RecallMemoryItem,
     RecallResponseWrapper,
     RecallFetchResult,
@@ -14,8 +14,8 @@ from hindsight.memory import (
     retain_resolved_incident,
     sanitize_for_retention,
 )
-from hindsight.formatter import format_memory_context, format_recalled_memories
-from hindsight.exceptions import (
+from .formatter import format_memory_context, format_recalled_memories
+from .exceptions import (
     HindsightError,
     HindsightConfigurationError,
     HindsightConnectionError,

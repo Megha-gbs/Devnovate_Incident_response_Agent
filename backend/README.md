@@ -143,6 +143,8 @@ copy .env.example .env    # Windows
 
 Put your Groq key in `.env` if you have one. **The demo works without it** (heuristic fallback).
 
+For local development/tests, operator auth is disabled unless `OPERATOR_API_KEY` is set. Production (`APP_ENV=production`) requires a non-empty `OPERATOR_API_KEY`; send it as `Authorization: Bearer <key>`. Keep this key server-side and never expose it through `NEXT_PUBLIC_*` configuration. Configure `CORS_ORIGINS` with only the deployed frontend origins.
+
 Never commit `.env`.
 
 ---
@@ -153,10 +155,12 @@ Never commit `.env`.
 | --- | --- |
 | `GROQ_API_KEY` | Groq API key (optional for demo) |
 | `GROQ_MODEL` | Groq model id |
+| `OPERATOR_API_KEY` | Bearer token required for API routes when configured; mandatory when `APP_ENV=production` |
 | `DATABASE_URL` | Default `sqlite:///./incident_agent.db` |
+| `APP_ENV` | Set to `production` to require `OPERATOR_API_KEY` |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins; set explicit production origins |
 | `HACKWITHHYD_API_KEY` | Reserved; leave empty for now |
 | `HACKWITHHYD_BASE_URL` | Reserved; leave empty for now |
-| `CORS_ORIGINS` | Comma-separated frontend origins |
 | `AUTO_APPROVE_LOW_RISK` | Kept `false`; remediations still require approval |
 
 Postgres later:

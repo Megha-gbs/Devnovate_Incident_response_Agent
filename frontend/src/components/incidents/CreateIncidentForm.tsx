@@ -40,7 +40,7 @@ const commonServices = [
 
 const incidentTemplates = [
   {
-    name: 'Payment 502 Cascade',
+    name: 'Payment 502 cascade',
     title: 'Payment API returning 502 Bad Gateway',
     service: 'Payment API',
     severity: 'P1' as Severity,
@@ -50,7 +50,7 @@ const incidentTemplates = [
 [2024-01-15T17:18:08Z] CRITICAL payment-service: circuit breaker OPEN (50% failure threshold)`,
   },
   {
-    name: 'DB Replica Lag Spike',
+    name: 'Database replica lag spike',
     title: 'Read replica lag exceeding 45 seconds',
     service: 'Database Cluster',
     severity: 'P2' as Severity,
@@ -134,21 +134,21 @@ export default function CreateIncidentForm() {
   }
 
   const severityOptions: { value: Severity; label: string; desc: string; color: string }[] = [
-    { value: 'P1', label: 'P1 · Critical', desc: 'Total outage or catastrophic degradation', color: 'border-red-500 text-red-400 bg-red-950/40' },
-    { value: 'P2', label: 'P2 · High', desc: 'Major feature unavailable or degraded', color: 'border-orange-500 text-orange-400 bg-orange-950/40' },
-    { value: 'P3', label: 'P3 · Medium', desc: 'Moderate impact with available workaround', color: 'border-amber-500 text-amber-400 bg-amber-950/40' },
-    { value: 'P4', label: 'P4 · Low', desc: 'Minor issue or non-critical anomaly', color: 'border-sky-500 text-sky-400 bg-sky-950/40' },
+    { value: 'P1', label: 'P1 · Critical', desc: 'Total outage or catastrophic degradation', color: 'border-severity-p1 text-severity-p1 bg-brand-base' },
+    { value: 'P2', label: 'P2 · High', desc: 'Major feature unavailable or degraded', color: 'border-severity-p2 text-severity-p2 bg-brand-base' },
+    { value: 'P3', label: 'P3 · Medium', desc: 'Moderate impact with available workaround', color: 'border-severity-p3 text-severity-p3 bg-brand-base' },
+    { value: 'P4', label: 'P4 · Low', desc: 'Minor issue or non-critical anomaly', color: 'border-brand-border text-brand-secondary bg-brand-base' },
   ];
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6" aria-label="Create incident form">
       {/* Template Quick Loader */}
-      <div className="p-3.5 rounded-lg bg-[#0a0f1d] border border-[#1e2d4d] flex items-center justify-between gap-3 flex-wrap">
+      <div className="p-3.5 rounded-lg bg-brand-base border border-brand-border flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[#64748b] uppercase tracking-wider">
-            Quick Fill:
+          <span className="text-xs font-medium text-brand-muted tracking-normal">
+            Example scenarios
           </span>
-          <span className="text-xs text-[#94a3b8]">Load incident scenario</span>
+          <span className="text-xs text-brand-secondary">Optional synthetic examples</span>
         </div>
         <div className="flex items-center gap-2">
           {incidentTemplates.map((t) => (
@@ -156,7 +156,7 @@ export default function CreateIncidentForm() {
               key={t.name}
               type="button"
               onClick={() => applyTemplate(t)}
-              className="text-xs font-medium text-brand-cyan hover:text-white bg-[#0e1629] hover:bg-[#141f38] px-2.5 py-1 rounded-md border border-brand-cyan/30 transition-colors"
+              className="min-h-9 rounded-control border border-brand-border bg-brand-surface-2 px-3 py-1.5 text-xs text-brand-secondary transition-colors hover:text-primary"
             >
               {t.name}
             </button>
@@ -169,30 +169,30 @@ export default function CreateIncidentForm() {
         <div
           role="alert"
           aria-live="assertive"
-          className="flex items-start gap-3 p-4 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-sm shadow-brand-md"
+          className="flex items-start gap-3 rounded-control border border-severity-p1/40 bg-brand-base p-4 text-sm text-severity-p1"
         >
-          <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-severity-p1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
           </svg>
           <div className="flex-1">
-            <p className="font-bold text-red-200">Incident Creation Failed</p>
-            <p className="text-xs text-red-400 mt-0.5">{apiError}</p>
+            <p className="font-medium text-severity-p1">Incident creation failed</p>
+            <p className="text-xs text-severity-p1 mt-0.5">{apiError}</p>
           </div>
           <button
             type="button"
             onClick={() => setApiError(null)}
-            className="text-red-400 hover:text-white p-1"
+            className="text-severity-p1 hover:text-primary p-1"
             aria-label="Dismiss error"
           >
-            ✕
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </div>
       )}
 
       {/* Incident Title */}
       <div>
-        <label htmlFor={`${id}-title`} className="block text-xs font-bold uppercase tracking-wider text-[#94a3b8] mb-1.5">
-          Incident Title <span className="text-red-400" aria-label="required">*</span>
+        <label htmlFor={`${id}-title`} className="block text-xs font-medium tracking-normal text-brand-secondary mb-1.5">
+          Incident title <span className="text-severity-p1" aria-label="required">*</span>
         </label>
         <input
           id={`${id}-title`}
@@ -207,12 +207,12 @@ export default function CreateIncidentForm() {
           aria-invalid={!!errors.title}
           aria-describedby={errors.title ? `${id}-title-error` : `${id}-title-hint`}
         />
-        <div className="flex items-center justify-between mt-1 text-[11px] text-[#64748b]">
+        <div className="flex items-center justify-between mt-1 text-[11px] text-brand-muted">
           <span id={`${id}-title-hint`}>Succinct, actionable title describing the observed failure</span>
           <span>{fields.title.length}/100</span>
         </div>
         {errors.title && (
-          <p id={`${id}-title-error`} className="mt-1 text-xs text-red-400 font-medium" role="alert">
+          <p id={`${id}-title-error`} className="mt-1 text-xs text-severity-p1 font-medium" role="alert">
             {errors.title}
           </p>
         )}
@@ -222,8 +222,8 @@ export default function CreateIncidentForm() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Service */}
         <div>
-          <label htmlFor={`${id}-service`} className="block text-xs font-bold uppercase tracking-wider text-[#94a3b8] mb-1.5">
-            Affected Service <span className="text-red-400" aria-label="required">*</span>
+          <label htmlFor={`${id}-service`} className="block text-xs font-medium tracking-normal text-brand-secondary mb-1.5">
+            Affected service <span className="text-severity-p1" aria-label="required">*</span>
           </label>
           <input
             id={`${id}-service`}
@@ -248,14 +248,14 @@ export default function CreateIncidentForm() {
                   setFields((f) => ({ ...f, service: s }));
                   if (errors.service) setErrors((er) => ({ ...er, service: undefined }));
                 }}
-                className="text-[10px] font-mono text-[#64748b] hover:text-white bg-[#0e1629] px-2 py-0.5 rounded border border-[#1e2d4d]"
+                className="text-[10px] font-mono text-brand-muted hover:text-primary bg-brand-surface px-2 py-0.5 rounded border border-brand-border"
               >
-                + {s}
+                {s}
               </button>
             ))}
           </div>
           {errors.service && (
-            <p id={`${id}-service-error`} className="mt-1 text-xs text-red-400 font-medium" role="alert">
+            <p id={`${id}-service-error`} className="mt-1 text-xs text-severity-p1 font-medium" role="alert">
               {errors.service}
             </p>
           )}
@@ -263,8 +263,8 @@ export default function CreateIncidentForm() {
 
         {/* Severity */}
         <div>
-          <label htmlFor={`${id}-severity`} className="block text-xs font-bold uppercase tracking-wider text-[#94a3b8] mb-1.5">
-            Severity Level <span className="text-red-400" aria-label="required">*</span>
+          <label htmlFor={`${id}-severity`} className="block text-xs font-medium tracking-normal text-brand-secondary mb-1.5">
+            Severity level <span className="text-severity-p1" aria-label="required">*</span>
           </label>
           <select
             id={`${id}-severity`}
@@ -273,7 +273,7 @@ export default function CreateIncidentForm() {
               setFields((f) => ({ ...f, severity: e.target.value as Severity }));
               if (errors.severity) setErrors((er) => ({ ...er, severity: undefined }));
             }}
-            className={`ops-input text-sm bg-[#0d1527] ${errors.severity ? 'ops-input-error' : ''}`}
+            className={`ops-input text-sm bg-brand-surface-2 ${errors.severity ? 'ops-input-error' : ''}`}
             aria-invalid={!!errors.severity}
             aria-describedby={errors.severity ? `${id}-severity-error` : undefined}
           >
@@ -284,11 +284,11 @@ export default function CreateIncidentForm() {
               </option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-[#64748b]">
+          <p className="mt-1 text-[11px] text-brand-muted">
             Determines notification fan-out and AI investigation prioritization
           </p>
           {errors.severity && (
-            <p id={`${id}-severity-error`} className="mt-1 text-xs text-red-400 font-medium" role="alert">
+            <p id={`${id}-severity-error`} className="mt-1 text-xs text-severity-p1 font-medium" role="alert">
               {errors.severity}
             </p>
           )}
@@ -297,13 +297,13 @@ export default function CreateIncidentForm() {
 
       {/* Symptoms */}
       <div>
-        <label htmlFor={`${id}-symptoms`} className="block text-xs font-bold uppercase tracking-wider text-[#94a3b8] mb-1.5">
-          Observable Symptoms <span className="text-red-400" aria-label="required">*</span>
+        <label htmlFor={`${id}-symptoms`} className="block text-xs font-medium tracking-normal text-brand-secondary mb-1.5">
+          Observable symptoms <span className="text-severity-p1" aria-label="required">*</span>
         </label>
         <textarea
           id={`${id}-symptoms`}
           rows={4}
-          placeholder={"502 Bad Gateway on all payment endpoints\nLatency increased from 80ms to >5000ms\nDB connections at 98% capacity"}
+          placeholder="Describe observed errors, latency changes, affected functions, or resource saturation."
           value={fields.symptoms}
           onChange={(e) => {
             setFields((f) => ({ ...f, symptoms: e.target.value }));
@@ -313,11 +313,11 @@ export default function CreateIncidentForm() {
           aria-invalid={!!errors.symptoms}
           aria-describedby={errors.symptoms ? `${id}-symptoms-error` : `${id}-symptoms-hint`}
         />
-        <p id={`${id}-symptoms-hint`} className="mt-1 text-[11px] text-[#64748b]">
-          Provide observable failure modes. OpsMind uses symptoms to search organizational memory vectors.
+        <p id={`${id}-symptoms-hint`} className="mt-1 text-[11px] text-brand-muted">
+          Record symptoms that can be verified from logs, metrics, or operator reports.
         </p>
         {errors.symptoms && (
-          <p id={`${id}-symptoms-error`} className="mt-1 text-xs text-red-400 font-medium" role="alert">
+          <p id={`${id}-symptoms-error`} className="mt-1 text-xs text-severity-p1 font-medium" role="alert">
             {errors.symptoms}
           </p>
         )}
@@ -326,67 +326,50 @@ export default function CreateIncidentForm() {
       {/* Developer Terminal-Style Logs */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label htmlFor={`${id}-logs`} className="text-xs font-bold uppercase tracking-wider text-[#94a3b8]">
-            Diagnostic Logs / Trace Data <span className="text-red-400" aria-label="required">*</span>
+          <label htmlFor={`${id}-logs`} className="text-xs font-medium tracking-normal text-brand-secondary">
+            Diagnostic logs and trace data <span className="text-severity-p1" aria-label="required">*</span>
           </label>
-          <span className="text-[11px] font-mono text-[#64748b]">
+          <span className="text-[11px] font-mono text-brand-muted">
             {fields.logs ? `${fields.logs.split('\n').length} lines` : '0 lines'}
           </span>
         </div>
 
-        <div className="terminal-box overflow-hidden border border-[#1e2d4d] rounded-xl shadow-brand-card">
-          {/* Terminal Console Titlebar */}
-          <div className="flex items-center justify-between px-3.5 py-2 bg-[#090d18] border-b border-[#1a2742]">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-              <span className="ml-2 text-[10px] font-mono text-[#64748b]">telemetry-stream.log</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setFields((f) => ({
-                  ...f,
-                  logs: `[${new Date().toISOString()}] ERROR payment-service: 502 Bad Gateway - pool exhausted\n[${new Date().toISOString()}] WARN  db-cluster: connections at 98% capacity`,
-                }));
-              }}
-              className="text-[10px] text-brand-cyan hover:underline"
-            >
-              Insert Sample Log
-            </button>
-          </div>
-
+        <div className="terminal-box overflow-hidden">
           <textarea
             id={`${id}-logs`}
             rows={7}
-            placeholder="[2024-01-15T17:18:02Z] ERROR payment-service: upstream connect error: db connection pool exhausted..."
+            placeholder="Paste relevant service logs or trace output here."
             value={fields.logs}
             onChange={(e) => {
               setFields((f) => ({ ...f, logs: e.target.value }));
               if (errors.logs) setErrors((er) => ({ ...er, logs: undefined }));
             }}
-            className={`w-full bg-[#060911] text-[#cbd5e1] p-3.5 font-mono text-xs focus:outline-none resize-y leading-relaxed ${
-              errors.logs ? 'border-b border-red-500' : ''
+            className={`w-full resize-y bg-brand-base p-3.5 font-mono text-xs leading-relaxed text-primary ${
+              errors.logs ? 'border-b border-severity-p1' : ''
             }`}
             aria-invalid={!!errors.logs}
             aria-describedby={errors.logs ? `${id}-logs-error` : undefined}
+            maxLength={50000}
           />
+          <div className="flex justify-between border-t border-brand-border px-3 py-2 text-xs text-brand-muted">
+            <span>Log input</span>
+            <span className="font-mono tabular-nums">{fields.logs.length.toLocaleString()} characters</span>
+          </div>
         </div>
         {errors.logs && (
-          <p id={`${id}-logs-error`} className="mt-1 text-xs text-red-400 font-medium" role="alert">
+          <p id={`${id}-logs-error`} className="mt-1 text-xs text-severity-p1 font-medium" role="alert">
             {errors.logs}
           </p>
         )}
       </div>
 
       {/* Timestamp */}
-      <div className="p-3.5 rounded-lg bg-[#0a0f1d] border border-[#1e2d4d] flex items-center justify-between gap-4 flex-wrap">
+      <div className="p-3.5 rounded-lg bg-brand-base border border-brand-border flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <label htmlFor={`${id}-timestamp`} className="block text-xs font-bold uppercase tracking-wider text-[#94a3b8] mb-0.5">
-            Initial Detection Timestamp
+          <label htmlFor={`${id}-timestamp`} className="block text-xs font-medium tracking-normal text-brand-secondary mb-0.5">
+            Initial detection time
           </label>
-          <span className="text-[11px] text-[#64748b]">
+          <span className="text-[11px] text-brand-muted">
             Defaults to current local time; adjust if backfilling
           </span>
         </div>
@@ -401,7 +384,7 @@ export default function CreateIncidentForm() {
           <button
             type="button"
             onClick={() => setFields((f) => ({ ...f, timestamp: nowLocalDatetime() }))}
-            className="text-xs text-brand-cyan hover:text-white bg-[#101b33] px-2.5 py-1.5 rounded-md border border-[#1e2d4d]"
+            className="btn-secondary text-xs"
           >
             Now
           </button>
@@ -409,7 +392,7 @@ export default function CreateIncidentForm() {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1e2d4d]">
+      <div className="flex items-center justify-end gap-3 pt-4 border-t border-brand-border">
         <button
           type="button"
           onClick={() => router.back()}
@@ -420,7 +403,7 @@ export default function CreateIncidentForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="btn-primary text-xs font-semibold px-5 py-2.5"
+          className="btn-primary text-xs font-medium px-5 py-2.5"
           aria-busy={submitting}
         >
           {submitting ? (
@@ -430,10 +413,10 @@ export default function CreateIncidentForm() {
             </>
           ) : (
             <>
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
-              Create Incident &amp; Start Investigation
+              Create incident and start investigation
             </>
           )}
         </button>

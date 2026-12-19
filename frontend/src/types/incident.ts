@@ -10,6 +10,8 @@ export interface Incident {
   logs: string;
   timestamp: string; // ISO 8601
   status: 'active' | 'resolved';
+  lifecycleStatus?: string;
+  hasInvestigation?: boolean;
   investigation?: import('./investigation').Investigation;
   resolution?: Resolution;
   postMortem?: Post_Mortem;

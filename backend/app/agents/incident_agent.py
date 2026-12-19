@@ -60,8 +60,8 @@ class IncidentAgent:
         self, db: Session, incident: Incident, action_id: str, approved_by: str, comment: str = ""
     ) -> Incident:
         action = incident_service.get_action(db, incident.id, action_id)
-        if action.status not in {"pending", "rejected"}:
-            raise ConflictError(f"Action {action_id} is {action.status} and cannot be approved")
+        if action.status != "pending":
+            raise ConflictError(f"Action {action_id} is {action.status} and cannot be approved again")
         action.status = "approved"
         incident.approved_action_id = action.id
         incident_service.add_timeline(
@@ -80,6 +80,8 @@ class IncidentAgent:
         self, db: Session, incident: Incident, action_id: str, rejected_by: str, reason: str
     ) -> Incident:
         action = incident_service.get_action(db, incident.id, action_id)
+        if action.status != "pending":
+            raise ConflictError(f"Action {action_id} is {action.status} and cannot be rejected")
         action.status = "rejected"
         incident_service.add_timeline(
             db,
@@ -212,8 +214,8 @@ class IncidentAgent:
         db.commit()
         return incident_service.get(db, incident.id)
 
-    def report(self, db: Session, incident: Incident) -> dict[str, Any]:
-        return reporter.build(db, incident)
+    def report(self, incident: Incident) -> dict[str, Any]:
+        return reporter.build(incident)
 
 
 incident_agent = IncidentAgent()

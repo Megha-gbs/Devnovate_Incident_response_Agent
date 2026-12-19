@@ -5,43 +5,14 @@ interface SeverityBadgeProps {
   size?: 'xs' | 'sm' | 'md';
 }
 
-const severityConfig: Record<
-  Severity,
-  { label: string; bg: string; text: string; border: string; dot: string }
-> = {
-  P1: {
-    label: 'CRITICAL',
-    bg: 'bg-red-950/70',
-    text: 'text-red-400',
-    border: 'border-red-800/60',
-    dot: 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]',
-  },
-  P2: {
-    label: 'HIGH',
-    bg: 'bg-orange-950/70',
-    text: 'text-orange-400',
-    border: 'border-orange-800/60',
-    dot: 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.6)]',
-  },
-  P3: {
-    label: 'MEDIUM',
-    bg: 'bg-amber-950/70',
-    text: 'text-amber-400',
-    border: 'border-amber-800/60',
-    dot: 'bg-amber-500',
-  },
-  P4: {
-    label: 'LOW',
-    bg: 'bg-sky-950/70',
-    text: 'text-sky-400',
-    border: 'border-sky-800/60',
-    dot: 'bg-sky-400',
-  },
+const severityStyles: Record<Severity, string> = {
+  P1: 'border-severity-p1/40 text-severity-p1',
+  P2: 'border-severity-p2/40 text-severity-p2',
+  P3: 'border-severity-p3/40 text-severity-p3',
+  P4: 'border-brand-border text-brand-secondary',
 };
 
 export default function SeverityBadge({ severity, size = 'sm' }: SeverityBadgeProps) {
-  const conf = severityConfig[severity] ?? severityConfig.P3;
-
   const sizeClasses = {
     xs: 'px-2 py-0.5 text-[10px]',
     sm: 'px-2.5 py-1 text-[11px]',
@@ -49,15 +20,9 @@ export default function SeverityBadge({ severity, size = 'sm' }: SeverityBadgePr
   }[size];
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider font-mono rounded-full border ${conf.bg} ${conf.text} ${conf.border} ${sizeClasses}`}
-      aria-label={`Severity: ${severity} — ${conf.label}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${conf.dot}`} aria-hidden="true" />
-      <span>{severity}</span>
-      <span className="opacity-60 text-[9px]">·</span>
-      <span className="font-sans font-semibold tracking-normal lowercase capitalize">{conf.label.toLowerCase()}</span>
+    <span className={`inline-flex items-center gap-1.5 rounded-tag border bg-brand-base font-mono font-medium tabular-nums ${severityStyles[severity] ?? severityStyles.P3} ${sizeClasses}`} aria-label={`Severity: ${severity}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${severity === 'P1' ? 'bg-severity-p1' : severity === 'P2' ? 'bg-severity-p2' : severity === 'P3' ? 'bg-severity-p3' : 'bg-severity-p4'}`} aria-hidden="true" />
+      {severity}
     </span>
   );
 }
-

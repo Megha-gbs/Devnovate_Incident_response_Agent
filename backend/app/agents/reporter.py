@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy.orm import Session
 
 from app.models.incident import Incident
-from app.services.incident_service import incident_service, incident_to_out
+from app.services.incident_service import incident_to_out
 
 
 class Reporter:
-    def build(self, db: Session, incident: Incident) -> dict[str, Any]:
+    def build(self, incident: Incident) -> dict[str, Any]:
         out = incident_to_out(incident)
         analysis = incident.agent_analysis or {}
         report = {
@@ -45,14 +44,6 @@ class Reporter:
                 "This report is generated from stored incident state."
             ),
         }
-        incident_service.add_timeline(
-            db,
-            incident,
-            event="REPORT_GENERATED",
-            actor="reporter",
-            result="Incident report compiled from stored evidence",
-        )
-        db.commit()
         return report
 
 

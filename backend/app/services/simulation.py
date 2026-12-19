@@ -737,14 +737,15 @@ class SimulationStore:
     def for_incident(self, incident_id: str) -> SimulationWorld | None:
         return self._worlds.get(incident_id)
 
-    def world_or_default(self, incident_id: str, scenario_id: str | None) -> SimulationWorld:
+    def world_or_default(
+        self, incident_id: str, scenario_id: str | None
+    ) -> SimulationWorld | None:
         existing = self._worlds.get(incident_id)
         if existing:
             return existing
-        sid = scenario_id or "payment-api-outage"
-        if sid not in SCENARIOS:
-            sid = "payment-api-outage"
-        return self.attach(incident_id, sid)
+        if not scenario_id or scenario_id not in SCENARIOS:
+            return None
+        return self.attach(incident_id, scenario_id)
 
 
 simulation_store = SimulationStore()

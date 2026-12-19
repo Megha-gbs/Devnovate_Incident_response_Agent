@@ -3,10 +3,8 @@ import { ApiError } from '@/types';
 /**
  * Whether the app is running in mock mode.
  *
- * Mock mode is active when:
- *  - User has manually toggled mock mode in browser (localStorage: 'opsmind_mock_mode' = 'true')
- *  - NEXT_PUBLIC_USE_MOCK_API=true (environment override)
- *  - NEXT_PUBLIC_API_BASE_URL is empty/unset (no backend configured)
+ * Mock mode is opt-in through the UI or NEXT_PUBLIC_USE_MOCK_API=true.
+ * An unset backend URL uses the same-origin Next.js API proxy.
  */
 export function isMockMode(): boolean {
   if (typeof window !== 'undefined') {
@@ -15,12 +13,7 @@ export function isMockMode(): boolean {
     if (userPreference === 'false') return false;
   }
 
-  const useMock = process.env.NEXT_PUBLIC_USE_MOCK_API;
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-
-  if (useMock === 'true') return true;
-  if (!baseUrl || baseUrl.trim() === '') return true;
-  return false;
+  return process.env.NEXT_PUBLIC_USE_MOCK_API === 'true';
 }
 
 /**
@@ -33,14 +26,8 @@ export function setMockMode(enabled: boolean): void {
   }
 }
 
-export function getApiBaseUrl(): string | null {
-  const url = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!url || url.trim() === '') return null;
-  const trimmed = url.replace(/\/$/, '');
-  if (trimmed.endsWith('/api') || trimmed.endsWith('/api/v1')) {
-    return trimmed;
-  }
-  return `${trimmed}/api/v1`;
+export function getApiBaseUrl(): string {
+  return '/api/v1';
 }
 
 /**
@@ -53,13 +40,6 @@ export async function baseRequest<T>(
 ): Promise<T> {
   const baseUrl = getApiBaseUrl();
 
-  if (!baseUrl) {
-    throw new ApiError(
-      0,
-      'No backend API URL configured. Set NEXT_PUBLIC_API_BASE_URL in your environment or use Mock Mode.',
-      path,
-    );
-  }
 
   let normalizedPath = path.startsWith('/') ? path : `/${path}`;
   if (baseUrl.endsWith('/api/v1') && normalizedPath.startsWith('/api/v1/')) {

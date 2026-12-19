@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OPSMIND frontend
 
-## Getting Started
+Next.js 14 incident triage and post-mortem workspace.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app is available at `http://localhost:3000`. Use `npm run lint` and
+`npm run build` to validate changes; `npm run start` serves a production build.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## API configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The browser calls same-origin `/api/v1/*` routes. The Next.js route handler
+proxies those requests to FastAPI. Set `BACKEND_API_URL` on the Next.js server
+to the backend origin (for example, `http://localhost:8000`). If the backend
+requires operator authentication, also set the server-only `OPERATOR_API_KEY`.
+Do not expose either variable with a `NEXT_PUBLIC_` prefix.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+When the backend URL is unset, the proxy returns `503`; the app does not silently
+switch to demo data. Demo mode is opt-in with `NEXT_PUBLIC_USE_MOCK_API=true` or
+through the in-app mode switch. Demo incident changes are stored in this
+browser's local storage and are not shared with the backend or other browsers.
+Clear this site's local storage to reset demo data.

@@ -1,5 +1,5 @@
 from typing import Union, Dict, Any
-from agent.models import Incident
+from .models import Incident
 
 
 def build_recall_query(incident: Union[Incident, Dict[str, Any]]) -> str:

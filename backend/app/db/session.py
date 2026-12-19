@@ -6,7 +6,7 @@ because queries go through SQLAlchemy rather than raw SQL.
 
 from collections.abc import Generator
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -21,6 +21,14 @@ def get_engine() -> Engine:
         settings = get_settings()
         connect_args = {"check_same_thread": False} if settings.is_sqlite else {}
         _engine = create_engine(settings.database_url, connect_args=connect_args, future=True)
+        if settings.is_sqlite:
+            @event.listens_for(_engine, "connect")
+            def configure_sqlite_connection(connection, _record) -> None:
+                cursor = connection.cursor()
+                cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.execute("PRAGMA busy_timeout=5000")
+                cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.close()
         _SessionLocal = sessionmaker(
             bind=_engine, autoflush=False, autocommit=False, future=True
         )

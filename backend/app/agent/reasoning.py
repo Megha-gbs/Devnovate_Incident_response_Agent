@@ -3,11 +3,10 @@ import json
 import logging
 from typing import List, Optional, Dict, Any
 from dotenv import load_dotenv
-from groq import Groq
 
-from agent.models import Incident, IncidentAnalysis, Hypothesis, InvestigationStep
-from agent.prompts import get_agent_system_prompt, build_agent_user_prompt
-from agent.exceptions import (
+from .models import Incident, IncidentAnalysis, Hypothesis, InvestigationStep
+from .prompts import get_agent_system_prompt, build_agent_user_prompt
+from .exceptions import (
     AgentReasoningError,
     GroqAuthenticationError,
     GroqServiceUnavailableError,
@@ -40,7 +39,7 @@ def execute_reasoning(
     memory_context: str,
     memory_count: int,
     recalled_memory_ids: List[str],
-    groq_client: Optional[Groq] = None,
+    groq_client: Optional[Any] = None,
     model: str = DEFAULT_GROQ_MODEL,
     recall_query: Optional[str] = None,
     memory_error: Optional[str] = None
@@ -66,6 +65,7 @@ def execute_reasoning(
                 recalled_memory_ids=recalled_memory_ids,
             )
         try:
+            from groq import Groq
             client = Groq(api_key=groq_key)
         except Exception as e:
             logger.warning(f"Failed to initialize Groq client: {e}")

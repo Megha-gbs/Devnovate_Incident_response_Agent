@@ -1,5 +1,6 @@
 import { baseRequest, isMockMode } from './client';
-import { mockIncidents } from '@/lib/mock';
+import { getMockIncidents, persistMockIncidents } from '@/lib/mock/incidents';
+import { ApiError } from '@/types';
 import type {
   Incident,
   Resolution,
@@ -28,7 +29,7 @@ function normalizeIncident(raw: any): Incident {
     sev = 'P4';
   }
 
-  const rawStatus = (raw.status || 'active').toString().toUpperCase();
+  const rawStatus = (raw.lifecycle_status || raw.lifecycleStatus || raw.status || 'active').toString().toUpperCase();
   const normalizedStatus = rawStatus === 'RESOLVED' ? 'resolved' : 'active';
 
   return {
@@ -38,6 +39,8 @@ function normalizeIncident(raw: any): Incident {
     severity: sev as 'P1' | 'P2' | 'P3' | 'P4',
     priority: raw.priority || sev,
     status: normalizedStatus,
+    lifecycleStatus: rawStatus,
+    hasInvestigation: Boolean(raw.has_investigation || raw.hasInvestigation || raw.investigation_summary || raw.investigation),
     symptoms: raw.symptoms || raw.description || 'Symptoms recorded by system',
     logs: raw.logs || (raw.evidence ? JSON.stringify(raw.evidence, null, 2) : ''),
     timestamp: raw.timestamp || raw.created_at || new Date().toISOString(),
@@ -54,7 +57,7 @@ function normalizeIncident(raw: any): Incident {
  */
 export async function getIncidents(): Promise<Incident[]> {
   if (isMockMode()) {
-    return [...mockIncidents];
+    return getMockIncidents().map((incident) => ({ ...incident }));
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rawList = await baseRequest<any[]>('/incidents');
@@ -70,8 +73,9 @@ export async function getIncidents(): Promise<Incident[]> {
  */
 export async function getIncident(id: string): Promise<Incident> {
   if (isMockMode()) {
-    const found = mockIncidents.find((i) => i.id === id);
-    if (found) return found;
+    const found = getMockIncidents().find((i) => i.id === id);
+    if (found) return { ...found };
+    throw new ApiError(404, `Incident ${id} was not found in demo data.`, `/incidents/${id}`);
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const raw = await baseRequest<any>(`/incidents/${id}`);
@@ -84,7 +88,8 @@ export async function getIncident(id: string): Promise<Incident> {
  */
 export async function createIncident(payload: CreateIncidentPayload): Promise<Incident> {
   if (isMockMode()) {
-    const nextNumber = mockIncidents.length + 25;
+    const demoIncidents = getMockIncidents();
+    const nextNumber = demoIncidents.length + 25;
     const newInc: Incident = {
       id: `INC-0${nextNumber}`,
       title: payload.title,
@@ -95,7 +100,11 @@ export async function createIncident(payload: CreateIncidentPayload): Promise<In
       timestamp: payload.timestamp || new Date().toISOString(),
       status: 'active',
     };
-    mockIncidents.unshift(newInc);
+    demoIncidents.unshift(newInc);
+    persistMockIncidents();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('opsmind:incident_updated'));
+    }
     return newInc;
   }
 
@@ -139,6 +148,7 @@ export async function resolveIncident(
   },
 ): Promise<Incident> {
   if (isMockMode()) {
+    const demoIncidents = getMockIncidents();
     const resolvedAt = new Date().toISOString();
     const resObj: Resolution = {
       incidentId: id,
@@ -150,10 +160,11 @@ export async function resolveIncident(
       resolution: resolution.resolution || resolution.remediation || resolution.summary,
       remediation: resolution.remediation || resolution.resolution || resolution.summary,
     };
-    const found = mockIncidents.find((i) => i.id === id);
+    const found = demoIncidents.find((i) => i.id === id);
     if (found) {
       found.status = 'resolved';
       found.resolution = resObj;
+      persistMockIncidents();
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('opsmind:incident_updated'));
       }
@@ -170,7 +181,8 @@ export async function resolveIncident(
       timestamp: resolvedAt,
       resolution: resObj,
     };
-    mockIncidents.unshift(fallback);
+    demoIncidents.unshift(fallback);
+    persistMockIncidents();
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('opsmind:incident_updated'));
     }
@@ -208,7 +220,7 @@ export async function createPostMortem(
   postMortem: Omit<Post_Mortem, 'incidentId' | 'authoredAt'>,
 ): Promise<Post_Mortem> {
   if (isMockMode()) {
-    return {
+    const saved: Post_Mortem = {
       incidentId: id,
       rootCause: postMortem.rootCause,
       impact: postMortem.impact,
@@ -216,6 +228,13 @@ export async function createPostMortem(
       actionItems: postMortem.actionItems,
       authoredAt: new Date().toISOString(),
     };
+    const incident = getMockIncidents().find((item) => item.id === id);
+    if (incident) incident.postMortem = saved;
+    persistMockIncidents();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('opsmind:incident_updated'));
+    }
+    return saved;
   }
   return baseRequest<Post_Mortem>(`/incidents/${id}/postmortem`, {
     method: 'POST',
@@ -232,12 +251,19 @@ export async function retainKnowledge(
   payload: { insight: string; tags: string[] },
 ): Promise<Knowledge_Entry> {
   if (isMockMode()) {
-    return {
+    const saved: Knowledge_Entry = {
       incidentId: id,
       insight: payload.insight,
       tags: payload.tags,
       retainedAt: new Date().toISOString(),
     };
+    const incident = getMockIncidents().find((item) => item.id === id);
+    if (incident) incident.knowledgeEntry = saved;
+    persistMockIncidents();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('opsmind:incident_updated'));
+    }
+    return saved;
   }
   return baseRequest<Knowledge_Entry>(`/incidents/${id}/retain`, {
     method: 'POST',

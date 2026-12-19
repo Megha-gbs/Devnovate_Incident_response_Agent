@@ -4,7 +4,7 @@ Provides incident analysis, root-cause hypotheses ranking, investigation recomme
 query construction, and post-mortem retention powered by Hindsight and Groq.
 """
 
-from agent.models import (
+from .models import (
     Incident,
     ResolvedIncident,
     Hypothesis,
@@ -12,14 +12,14 @@ from agent.models import (
     IncidentAnalysis,
     IncidentAnalysisResponse,
 )
-from agent.query_builder import build_recall_query
-from agent.service import (
+from .query_builder import build_recall_query
+from .service import (
     IncidentAgent,
     analyze_incident,
     retain_approved_postmortem,
 )
-from agent.postmortem import retain_resolved_incident
-from agent.exceptions import (
+from .postmortem import retain_resolved_incident
+from .exceptions import (
     AgentError,
     AgentReasoningError,
     GroqAuthenticationError,

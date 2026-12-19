@@ -17,6 +17,7 @@ Rules:
 - Return ONLY a JSON object. No markdown, no extra keys that contradict the schema.
 - Distinguish observed evidence from hypotheses. Never claim a root cause is confirmed.
 - Do not invent logs, metrics, or services that were not provided in the user payload.
+- If historical_memories are present, treat them as precedent only; do not report their details as current observations or proof.
 - Recommended actions must use only these action_type values:
   restart_service, rollback_deployment, scale_service, increase_db_pool,
   block_ip, clear_cache, recycle_workers, rotate_credentials

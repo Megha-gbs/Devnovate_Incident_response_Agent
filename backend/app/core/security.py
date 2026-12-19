@@ -1,5 +1,11 @@
-"""Small security helpers used at action boundaries."""
+"""API authentication and action allowlist helpers."""
 
+import secrets
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.core.config import get_settings
 from app.core.exceptions import ActionNotAllowedError
 
 # Only these remediation types can ever run. The LLM cannot invent a new tool.
@@ -13,6 +19,38 @@ ALLOWED_REMEDIATIONS = {
     "recycle_workers",
     "rotate_credentials",
 }
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _invalid_operator_key() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="A valid operator bearer token is required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def require_operator(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+) -> str:
+    """Require an operator bearer token when auth is configured or in production."""
+    settings = get_settings()
+    expected_key = settings.operator_api_key.strip()
+    if not expected_key:
+        if settings.operator_auth_required:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Operator authentication is required but no API key is configured",
+            )
+        return "local-operator"
+
+    if credentials is None or not secrets.compare_digest(
+        credentials.credentials, expected_key
+    ):
+        raise _invalid_operator_key()
+    return "operator"
+
 
 HIGH_RISK_ACTIONS = {
     "rollback_deployment",

@@ -1,5 +1,5 @@
 from typing import List, Optional
-from agent.models import Incident
+from .models import Incident
 
 
 def get_agent_system_prompt() -> str:
