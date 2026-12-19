@@ -60,6 +60,21 @@ class RecallResponseWrapper:
 RecallFetchResult = RecallResponseWrapper
 
 
+def _json_safe_result(value: Any) -> Any:
+    """Convert SDK response models into JSON-serializable primitives."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if hasattr(value, "model_dump"):
+        return value.model_dump(mode="json")
+    if hasattr(value, "to_dict"):
+        return _json_safe_result(value.to_dict())
+    if isinstance(value, dict):
+        return {str(k): _json_safe_result(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe_result(item) for item in value]
+    return str(value)
+
+
 def sanitize_for_retention(content: str, max_chars: int = 8000) -> str:
     """
     Sanitizes incident content before storing in Hindsight.
@@ -336,7 +351,7 @@ def retain_postmortem(
             "incident_id": inc_id,
             "service": service,
             "message": f"Post-mortem for {inc_id} successfully retained in Hindsight bank.",
-            "raw_result": result
+            "raw_result": _json_safe_result(result),
         }
     except Exception as e:
         logger.warning(f"Failed to retain post-mortem for {inc_id} in Hindsight Cloud: {e}")

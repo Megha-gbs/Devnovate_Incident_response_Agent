@@ -138,3 +138,60 @@ def test_hindsight_unavailable_falls_back_to_local_memory(monkeypatch) -> None:
     assert "ConnectionError" in result.memory_error
     assert result.memory_count >= 1
     assert result.memory_available is True
+
+
+def test_resolve_and_retain_serialize_real_retain_response(
+    client: TestClient, monkeypatch
+) -> None:
+    from hindsight_client_api.models.retain_response import RetainResponse
+    from app.hindsight import memory
+
+    class StubHindsightClient:
+        def retain(self, **_kwargs):
+            return RetainResponse.model_validate(
+                {
+                    "success": True,
+                    "bank_id": "org-incident-memory",
+                    "items_count": 1,
+                    "async": False,
+                }
+            )
+
+    monkeypatch.setattr(memory, "get_hindsight_client", lambda: StubHindsightClient())
+    created = client.post(
+        "/api/incidents",
+        json={
+            "title": "Cloud retention serialization check",
+            "affected_service": "payment-api",
+        },
+    )
+    assert created.status_code == 201
+    incident_id = created.json()["data"]["incident_id"]
+
+    resolved = client.post(
+        f"/api/incidents/{incident_id}/resolve",
+        json={
+            "summary": "Increased pool limit",
+            "root_cause": "Pool exhaustion",
+            "resolution": "Increased pool limit",
+            "resolved_by": "On-Call SRE",
+        },
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["data"]["status"] == "RESOLVED"
+
+    timeline = client.get(f"/api/incidents/{incident_id}/timeline").json()["data"]
+    retention_events = [
+        ev for ev in timeline if ev.get("event") == "Knowledge retained in organizational memory"
+    ]
+    assert len(retention_events) == 1
+    assert retention_events[0]["metadata"]["retention"]["raw_result"]["bank_id"] == "org-incident-memory"
+
+    retained = client.post(
+        f"/api/incidents/{incident_id}/retain",
+        json={"insight": "Monitor pool utilization", "tags": ["payment-api"]},
+    )
+    assert retained.status_code == 200, retained.text
+    ret_data = retained.json()["data"]["memory_retention"]
+    assert ret_data["cloud_success"] is True
+    assert ret_data["raw_result"]["items_count"] == 1
