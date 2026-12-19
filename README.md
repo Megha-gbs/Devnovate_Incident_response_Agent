@@ -10,7 +10,7 @@ incident report.
 
 ## Live Application
 
-- **Existing Frontend Deployment (Vercel):** [https://devnovate-incident-response-agent.vercel.app/](https://devnovate-incident-response-agent.vercel.app/) *(existing deployment; latest frontend deployment pending verification)*
+- **Frontend (Vercel):** [https://devnovateincidentresponseagent-fron.vercel.app](https://devnovateincidentresponseagent-fron.vercel.app) *(deployment approval and backend environment configuration pending)*
 - **Backend API Deployment (Render):** [https://devnovate-incident-response-agent.onrender.com](https://devnovate-incident-response-agent.onrender.com) (`GET /api/health`, Swagger `/docs`)
 
 ## Repository
@@ -491,7 +491,7 @@ Report
 
 # 🖥️ Frontend
 
-- **Existing Frontend Deployment (Vercel):** **https://devnovate-incident-response-agent.vercel.app/** *(existing deployment; latest frontend deployment pending verification)*
+- **Frontend Deployment (Vercel):** [https://devnovateincidentresponseagent-fron.vercel.app](https://devnovateincidentresponseagent-fron.vercel.app) *(deployment approval and backend environment configuration pending)*
 
 The Next.js 14 App Router interface uses a **black/grey/gold** dark theme and provides:
 
@@ -590,7 +590,7 @@ Verification
 # 🌐 Deployment
 
 - **Backend (Render):** [https://devnovate-incident-response-agent.onrender.com](https://devnovate-incident-response-agent.onrender.com)
-- **Existing Frontend (Vercel):** [https://devnovate-incident-response-agent.vercel.app/](https://devnovate-incident-response-agent.vercel.app/) *(existing deployment; no new Vercel project was created)*
+- **Frontend (Vercel):** [https://devnovateincidentresponseagent-fron.vercel.app](https://devnovateincidentresponseagent-fron.vercel.app) *(deployment approval and backend environment configuration pending)*
 
 ### Render Backend (`render.yaml`)
 
