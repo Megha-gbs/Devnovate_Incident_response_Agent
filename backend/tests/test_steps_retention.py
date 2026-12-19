@@ -74,3 +74,67 @@ def test_resolution_and_knowledge_survive_hindsight_errors(
     assert retained.json()["data"]["memory_retention"] is None
     timeline = client.get(f"/api/incidents/{incident_id}/timeline").json()["data"]
     assert any(event["event"] == "Knowledge retention degraded" for event in timeline)
+
+
+def test_hindsight_cloud_recall_and_health_configured(
+    client: TestClient, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+    import app.api.health as health_api
+    from app.hindsight import memory
+
+    class StubHindsightClient:
+        def recall(self, *, bank_id: str, query: str):
+            assert bank_id == "org-incident-memory"
+            assert "payment-api" in query
+            return SimpleNamespace(
+                results=[
+                    SimpleNamespace(
+                        id="mem-cloud-1",
+                        text="INCIDENT ID: INC-001\nROOT CAUSE: Pool exhausted",
+                        score={"semantic": 0.91},
+                        metadata={"incident_id": "INC-001"},
+                    )
+                ]
+            )
+
+    monkeypatch.setattr(memory, "get_hindsight_client", lambda: StubHindsightClient())
+    result = memory.recall_memories("payment-api pool exhausted", bank_id="org-incident-memory", limit=5)
+    assert result.degraded is False
+    assert result.memory_available is True
+    assert result.memory_count == 1
+    assert result.memories[0].id == "mem-cloud-1"
+
+    monkeypatch.setattr(
+        health_api,
+        "get_settings",
+        lambda: SimpleNamespace(
+            app_name="OPSMIND",
+            app_env="production",
+            groq_configured=False,
+            groq_model="llama-3.3-70b-versatile",
+            hindsight_configured=True,
+            hindsight_bank_id="org-incident-memory",
+            hackwithhyd_api_key="",
+            is_sqlite=True,
+            operator_api_key="test-key",
+        ),
+    )
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    assert res.json()["data"]["components"]["hindsight"] == "configured"
+
+
+def test_hindsight_unavailable_falls_back_to_local_memory(monkeypatch) -> None:
+    from app.hindsight import memory
+
+    def fail_client():
+        raise ConnectionError("Hindsight Cloud unreachable")
+
+    monkeypatch.setattr(memory, "get_hindsight_client", fail_client)
+    result = memory.recall_memories("payment-api 502 database connection pool", limit=3)
+    assert result.degraded is True
+    assert result.memory_error is not None
+    assert "ConnectionError" in result.memory_error
+    assert result.memory_count >= 1
+    assert result.memory_available is True
