@@ -10,8 +10,9 @@ incident report.
 
 ## Live Application
 
-- **Frontend (Vercel):** [https://devnovateincidentresponseagent-fron.vercel.app](https://devnovateincidentresponseagent-fron.vercel.app) *(deployment approval and backend environment configuration pending)*
-- **Backend API Deployment (Render):** [https://devnovate-incident-response-agent.onrender.com](https://devnovate-incident-response-agent.onrender.com) (`GET /api/health`, Swagger `/docs`)
+- **Production Frontend (Vercel):** [https://opsmind-incident-platform.vercel.app](https://opsmind-incident-platform.vercel.app)
+- **Production Backend API (Render):** [https://devnovate-incident-response-agent.onrender.com](https://devnovate-incident-response-agent.onrender.com) (`GET /api/health`, Swagger `/docs`)
+- **Production Health Check (via Vercel Proxy):** [opsmind-incident-platform.vercel.app/api/v1/health](https://opsmind-incident-platform.vercel.app/api/v1/health)
 
 ## Repository
 
@@ -491,7 +492,7 @@ Report
 
 # 🖥️ Frontend
 
-- **Frontend Deployment (Vercel):** [https://devnovateincidentresponseagent-fron.vercel.app](https://devnovateincidentresponseagent-fron.vercel.app) *(deployment approval and backend environment configuration pending)*
+- **Production Frontend (Vercel):** [https://opsmind-incident-platform.vercel.app](https://opsmind-incident-platform.vercel.app)
 
 The Next.js 14 App Router interface uses a **black/grey/gold** dark theme and provides:
 
@@ -589,8 +590,33 @@ Verification
 
 # 🌐 Deployment
 
-- **Backend (Render):** [https://devnovate-incident-response-agent.onrender.com](https://devnovate-incident-response-agent.onrender.com)
-- **Frontend (Vercel):** [https://devnovateincidentresponseagent-fron.vercel.app](https://devnovateincidentresponseagent-fron.vercel.app) *(deployment approval and backend environment configuration pending)*
+- **Production Frontend (Vercel):** [https://opsmind-incident-platform.vercel.app](https://opsmind-incident-platform.vercel.app)
+- **Production Backend (Render):** [https://devnovate-incident-response-agent.onrender.com](https://devnovate-incident-response-agent.onrender.com)
+- **Health Check URL (via Vercel Proxy):** [opsmind-incident-platform.vercel.app/api/v1/health](https://opsmind-incident-platform.vercel.app/api/v1/health)
+
+### Vercel Frontend → Render Backend Architecture
+
+```text
+Browser → https://opsmind-incident-platform.vercel.app (Next.js 14 UI)
+        → Same-origin /api/v1/* (Next.js Server Proxy)
+        → Injects Authorization: Bearer <OPERATOR_API_KEY>
+        → https://devnovate-incident-response-agent.onrender.com/api/* (FastAPI on Render)
+```
+
+### Verified Production Health Check Status
+- **Database:** `ok` (`sqlite`)
+- **Groq AI:** `configured` (`llama-3.3-70b-versatile`)
+- **Hindsight:** `configured` (`hindsight_bank: org-incident-memory`, `memory_bank_count: 30`)
+- **Operator Authentication:** `operator_auth_configured: true`
+
+### Platform Environment Variables (Names Only)
+
+| Platform | Required Variables | Optional Variables | Purpose |
+|---|---|---|---|
+| **Vercel (Frontend)** | `BACKEND_API_URL`, `OPERATOR_API_KEY` | `NEXT_PUBLIC_USE_MOCK_API` | Server-side proxy target (`BACKEND_API_URL`) and Bearer token (`OPERATOR_API_KEY`) forwarded to Render. |
+| **Render (Backend)** | `APP_ENV`, `OPERATOR_API_KEY`, `GROQ_API_KEY`, `GROQ_MODEL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_BASE_URL`, `HINDSIGHT_BANK_ID` | `DATABASE_URL` (defaults to `sqlite:///./incident_agent.db`), `CORS_ORIGINS` (only needed for direct browser calls; server-side proxy does not require CORS) | Production runtime, operator auth, Groq LLM, Hindsight Cloud (`org-incident-memory`), optional DB URL, and optional CORS. |
+
+Never expose backend credentials or AI API keys through `NEXT_PUBLIC_*` variables, and never use `localhost` in production `BACKEND_API_URL`.
 
 ### Render Backend (`render.yaml`)
 
@@ -598,21 +624,15 @@ Verification
 - **Build Command:** `pip install -r backend/requirements.txt`
 - **Start Command:** `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
 - **Health Check Path:** `/api/health` (or `/api/v1/health`)
-- **Required Env Vars:** `APP_ENV=production`, `OPERATOR_API_KEY`, `GROQ_API_KEY`, `GROQ_MODEL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_BASE_URL`, `HINDSIGHT_BANK_ID=org-incident-memory`, `CORS_ORIGINS`
 
 ### Vercel Frontend (`vercel.json`)
 
 - **Build / Install:** configured in root `vercel.json` (`npm --prefix frontend install`, `npm --prefix frontend run build`, output `frontend/.next`)
-- **Required Env Vars:**
-  - `BACKEND_API_URL=https://devnovate-incident-response-agent.onrender.com`
-  - `OPERATOR_API_KEY` (matching the Render backend's `OPERATOR_API_KEY`)
-
-Never expose backend credentials or AI API keys through `NEXT_PUBLIC_*` variables, and never use `localhost` in production `BACKEND_API_URL`.
 
 ### Database Persistence & Known Limitations
 
 - **SQLite on Render Free Tier:** The backend currently uses SQLite (`sqlite:///./incident_agent.db`). Render's free filesystem is ephemeral, so runtime-created incidents, post-mortems, and knowledge entries reset on redeploy or container restart (while the 30 historical incidents in `data/historical/incidents/*.json` re-seed automatically on startup).
-- **Hindsight Cloud Verification:** `hindsight-client>=1.3.0` is included in `backend/requirements.txt` and tested locally with mocked/fallback tests (`35 passed, 0 failed`), while live end-to-end retain/recall against `api.hindsight.vectorize.io` on Render still requires verification after redeploying.
+- **Hindsight Cloud Verification:** `hindsight-client>=1.3.0` is installed in production (`"hindsight": "configured"` on `/api/v1/health`) and tested locally with mocked/fallback tests (`35 passed, 0 failed`); live end-to-end retain/recall operations against Hindsight Cloud are not claimed unless directly tested.
 
 ------------------------------------------------------------------------
 
