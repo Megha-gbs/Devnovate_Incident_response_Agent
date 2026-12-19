@@ -432,6 +432,10 @@ class IncidentService:
         resolution: Optional[str] = None,
     ) -> Incident:
         incident = self.get(db, incident_id)
+        if incident.status == IncidentStatus.NEW.value:
+            self.transition(
+                db, incident, IncidentStatus.INVESTIGATING.value, actor=resolved_by, commit=False
+            )
         if incident.status != IncidentStatus.RESOLVED.value:
             self.transition(
                 db, incident, IncidentStatus.RESOLVED.value, actor=resolved_by, commit=False

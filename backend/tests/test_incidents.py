@@ -173,3 +173,42 @@ def test_analyze_resolved_incident_preserves_resolved_status(client: TestClient)
     stored_analysis = client.get(f"/api/incidents/{incident_id}/analysis")
     assert stored_analysis.status_code == 200
     assert stored_analysis.json()["data"]["status"] == "complete"
+
+
+def test_resolve_new_incident_transitions_via_investigating(client: TestClient) -> None:
+    created = client.post(
+        "/api/incidents",
+        json={
+            "title": "Direct resolution from NEW state",
+            "description": "Cache node restarted manually",
+            "affected_service": "redis-cache",
+        },
+    )
+    assert created.status_code == 201
+    incident_id = created.json()["data"]["incident_id"]
+    assert created.json()["data"]["status"] == "NEW"
+
+    resolved = client.post(
+        f"/api/incidents/{incident_id}/resolve",
+        json={
+            "summary": "Restarted cache node and confirmed latency recovery.",
+            "root_cause": "Stale connection pool",
+            "resolution": "Restarted cache node and confirmed latency recovery.",
+            "resolved_by": "On-Call SRE",
+        },
+    )
+    assert resolved.status_code == 200, resolved.text
+    data = resolved.json()["data"]
+    assert data["status"] == "RESOLVED"
+    assert data["resolved_by"] == "On-Call SRE"
+    assert data["suspected_root_cause"] == "Stale connection pool"
+    assert "Restarted cache node" in (data["resolution_summary"] or "")
+
+    fetched = client.get(f"/api/incidents/{incident_id}")
+    assert fetched.status_code == 200
+    assert fetched.json()["data"]["status"] == "RESOLVED"
+
+    timeline = client.get(f"/api/incidents/{incident_id}/timeline").json()["data"]
+    results = [event.get("result") for event in timeline]
+    assert "NEW -> INVESTIGATING" in results
+    assert "INVESTIGATING -> RESOLVED" in results

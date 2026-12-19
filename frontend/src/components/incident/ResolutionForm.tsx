@@ -56,6 +56,11 @@ export default function ResolutionForm({ incident, onResolved }: ResolutionFormP
       <div className="mb-4 border-b border-brand-border pb-3">
         <h2 id="resolution-form-heading" className="text-base font-medium text-primary">Resolve incident</h2>
         <p className="mt-1 text-xs text-brand-muted">Record the verified cause and remediation before closing.</p>
+        {(incident.lifecycleStatus ?? '').toUpperCase() === 'NEW' && (
+          <p className="mt-2 rounded-control border border-brand-border bg-brand-base px-3 py-2 text-xs text-brand-secondary">
+            This incident is currently NEW. Submitting a verified resolution will begin the investigation workflow and close the incident.
+          </p>
+        )}
       </div>
       {apiError && <p role="alert" className="mb-4 rounded-control border border-severity-p1/40 bg-brand-base p-3 text-sm text-severity-p1">{apiError}</p>}
       <form onSubmit={handleSubmit} className="space-y-4">
